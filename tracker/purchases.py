@@ -511,8 +511,12 @@ def parse_receipt_document(
         if m_stmt:
             merchant = m_stmt.group(1).strip()
         else:
-            # Check for generic web order title: Order #1234 - Store Name - Account
-            m_order = re.search(r"Order\s+#\d+\s*-\s*([^\n\r]+?)\s*-\s*Account", text, re.IGNORECASE)
+            # Check for generic web order or receipt title: Order #1234 / Receipt - Store Name - Account
+            m_order = re.search(
+                r"\b(?:Order[ \t]+#\d+|Receipt)[ \t]*-[ \t]*([^\n\r]+?)[ \t]*-[ \t]*Account",
+                text,
+                re.IGNORECASE,
+            )
             if m_order:
                 merchant = m_order.group(1).strip()
             else:
@@ -758,9 +762,13 @@ def sync_purchase_history(
             p_date, p_merchant, p_amount, p_desc = parsed
             # Preserve user's custom description from existing ledger if present
             if fname in existing_ledger and existing_ledger[fname].description:
-                ledger_desc = existing_ledger[fname].description.strip()
-                default_desc = f"{p_merchant} Purchase ({p_date})"
-                if ledger_desc and ledger_desc != default_desc:
+                prev_rec = existing_ledger[fname]
+                ledger_desc = prev_rec.description.strip()
+                default_descs = {
+                    f"{p_merchant} Purchase ({p_date})",
+                    f"{prev_rec.merchant} Purchase ({prev_rec.date})",
+                }
+                if ledger_desc and ledger_desc not in default_descs:
                     p_desc = ledger_desc
             discovered_records[fname] = PurchaseRecord(
                 date=p_date,
