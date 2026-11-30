@@ -300,6 +300,62 @@ class TestPurchaseHistory(unittest.TestCase):
         self.assertEqual(records_reparsed[0].description, "Custom User Description")
         self.assertEqual(records_reparsed[0].amount, 32.78)
 
+    def test_sync_reparse_updates_stale_default_description_and_preserves_custom(self):
+        """Verifies reparse refreshes stale auto-generated defaults while keeping custom ledger text."""
+        stale_file = self.purchase_dir / "stale_default.txt"
+        stale_file.write_text(
+            "ORDER TOTAL\n$5.00\nNov 28, 2026, 5:45 PM\n"
+            "11/29/26, 5:37 PM Receipt - Example Card Shop - Account\n",
+            encoding="utf-8",
+        )
+        custom_file = self.purchase_dir / "custom_desc.txt"
+        custom_file.write_text(
+            "ORDER TOTAL\n$10.00\nNov 21, 2026, 4:10 PM\n"
+            "11/29/26, 5:42 PM Receipt - Example Card Shop - Account\n",
+            encoding="utf-8",
+        )
+
+        # Seed existing ledger rows as if parsed prior to merchant title fix
+        save_purchase_ledger(
+            self.ledger_path,
+            [
+                PurchaseRecord(
+                    date="2026-11-28",
+                    merchant="Unknown",
+                    amount=5.00,
+                    description="Unknown Purchase (2026-11-28)",
+                    filename="stale_default.txt",
+                    sha256="old_sha_1",
+                ),
+                PurchaseRecord(
+                    date="2026-11-21",
+                    merchant="Unknown",
+                    amount=10.00,
+                    description="Weekly Brawl Entry",
+                    filename="custom_desc.txt",
+                    sha256="old_sha_2",
+                ),
+            ],
+        )
+
+        total, records, changed = sync_purchase_history(
+            purchase_dir=str(self.purchase_dir),
+            cache_path=self.cache_path,
+            ledger_path=self.ledger_path,
+            interactive=False,
+            reparse=True,
+        )
+        self.assertEqual(total, 15.00)
+        self.assertTrue(changed)
+        by_name = {r.filename: r for r in records}
+        self.assertEqual(by_name["stale_default.txt"].merchant, "Example Card Shop")
+        self.assertEqual(
+            by_name["stale_default.txt"].description,
+            "Example Card Shop Purchase (2026-11-28)",
+        )
+        self.assertEqual(by_name["custom_desc.txt"].merchant, "Example Card Shop")
+        self.assertEqual(by_name["custom_desc.txt"].description, "Weekly Brawl Entry")
+
     def test_sync_purchase_history_no_rewrite_when_unchanged(self):
         file1 = self.purchase_dir / "receipt1.txt"
         file1.write_text("Kickstarter\nDate: 2026-04-17\nTotal: $100.00\n", encoding="utf-8")
@@ -728,6 +784,65 @@ class TestPurchaseHistory(unittest.TestCase):
             res3 = parse_receipt_document(str(p3), interactive=True)
         self.assertIsNotNone(res3)
         self.assertEqual(res3[1], "Sci-Fi City")
+
+    def test_parse_receipt_web_receipt_title_merchant(self):
+        """Verifies generic web receipt title parsing, hyphenated names, and single-line boundaries."""
+        text_std = (
+            "Example Card Shop\n"
+            "SALE\n"
+            "Subtotal $40.00\n"
+            "ORDER TOTAL\n$44.10\n"
+            "Oct 31, 2026, 12:08 PM\n"
+            "Receipt: #3-6221\n"
+            "11/29/26, 5:38 PM Receipt - Example Card Shop - Account\n"
+        )
+        p1 = self.purchase_dir / "receipt_std.txt"
+        p1.write_text(text_std, encoding="utf-8")
+        res1 = parse_receipt_document(str(p1), interactive=False)
+        self.assertIsNotNone(res1)
+        self.assertEqual(res1[0], "2026-10-31")
+        self.assertEqual(res1[1], "Example Card Shop")
+        self.assertEqual(res1[2], 44.10)
+
+        text_hyphen = (
+            "Sci-Fi City\n"
+            "SALE\n"
+            "ORDER TOTAL\n$5.00\n"
+            "Nov 28, 2026, 5:45 PM\n"
+            "11/29/26, 5:37 PM Receipt - Sci-Fi City - Account\n"
+        )
+        p2 = self.purchase_dir / "receipt_hyphen.txt"
+        p2.write_text(text_hyphen, encoding="utf-8")
+        res2 = parse_receipt_document(str(p2), interactive=False)
+        self.assertIsNotNone(res2)
+        self.assertEqual(res2[0], "2026-11-28")
+        self.assertEqual(res2[1], "Sci-Fi City")
+        self.assertEqual(res2[2], 5.00)
+
+        # Cross-line Receipt ... \n - Account must not match
+        text_crossline = (
+            "Receipt - Thanks\n"
+            "- Account\n"
+            "ORDER TOTAL\n$10.00\n"
+            "Nov 21, 2026, 4:10 PM\n"
+        )
+        p3 = self.purchase_dir / "receipt_crossline.txt"
+        p3.write_text(text_crossline, encoding="utf-8")
+        res3 = parse_receipt_document(str(p3), interactive=False)
+        self.assertIsNotNone(res3)
+        self.assertEqual(res3[1], "Unknown")
+
+        # Non-word-boundary prefix must not match
+        text_prefix = (
+            "MyReceipt - Wrong Store - Account\n"
+            "ORDER TOTAL\n$10.00\n"
+            "Nov 21, 2026, 4:10 PM\n"
+        )
+        p4 = self.purchase_dir / "receipt_prefix.txt"
+        p4.write_text(text_prefix, encoding="utf-8")
+        res4 = parse_receipt_document(str(p4), interactive=False)
+        self.assertIsNotNone(res4)
+        self.assertEqual(res4[1], "Unknown")
 
     def test_parse_receipt_year_rollover_from_future_print_timestamp(self):
         """Verifies that late-year orders printed in January default to the prior year."""
