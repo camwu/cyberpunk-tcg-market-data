@@ -34,7 +34,7 @@
     },
     "24860": {
       "name": "Set 1 Promos",
-      "modifiedOn": "2026-12-07T16:16:59.54"
+      "modifiedOn": "2026-12-16T15:50:11.987"
     },
     "24880": {
       "name": "Pre-Release Beta",
@@ -50,7 +50,7 @@
     },
     "24883": {
       "name": "Edgerunner Open Season 1",
-      "modifiedOn": "2026-10-15T18:46:00.06"
+      "modifiedOn": "2026-12-16T15:51:31.17"
     },
     "24927": {
       "name": "Judge Promos",
@@ -59,6 +59,10 @@
     "24928": {
       "name": "Pre-Release Retail",
       "modifiedOn": "2026-11-02T23:39:17.52"
+    },
+    "24982": {
+      "name": "Edgerunners: Burn Bright",
+      "modifiedOn": "2026-12-16T17:22:39.16"
     }
   },
   "715194": {
@@ -4853,7 +4857,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "001",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Red",
     "cardType": "Unit"
   },
@@ -4864,7 +4868,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "002",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Green",
     "cardType": "Unit"
   },
@@ -4875,7 +4879,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "003",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Green",
     "cardType": "Unit"
   },
@@ -4886,7 +4890,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "004",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Red",
     "cardType": "Program"
   },
@@ -4897,7 +4901,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "005",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Yellow",
     "cardType": "Program"
   },
@@ -4908,7 +4912,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "006",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Green",
     "cardType": "Program"
   },
@@ -4919,7 +4923,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "007",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Blue",
     "cardType": "Program"
   },
@@ -4930,7 +4934,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "012",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Red",
     "cardType": "Legend"
   },
@@ -4941,7 +4945,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "013",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Red",
     "cardType": "Legend"
   },
@@ -4952,7 +4956,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "014",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Yellow",
     "cardType": "Legend"
   },
@@ -4963,7 +4967,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "015",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Blue",
     "cardType": "Legend"
   },
@@ -4974,7 +4978,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "034",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Red",
     "cardType": "Legend"
   },
@@ -4985,7 +4989,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "038",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Yellow",
     "cardType": "Legend"
   },
@@ -4996,7 +5000,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "040",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Yellow",
     "cardType": "Legend"
   },
@@ -5007,7 +5011,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "041",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Green",
     "cardType": "Legend"
   },
@@ -5018,7 +5022,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "044",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Green",
     "cardType": "Legend"
   },
@@ -5029,7 +5033,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "047",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Green",
     "cardType": "Legend"
   },
@@ -5040,7 +5044,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "048",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Blue",
     "cardType": "Legend"
   },
@@ -5051,7 +5055,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "049",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Blue",
     "cardType": "Legend"
   },
@@ -5062,7 +5066,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "050",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Blue",
     "cardType": "Legend"
   },
@@ -5073,7 +5077,7 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "053",
-    "rarity": "Nova Rare",
+    "rarity": "NR",
     "color": "Blue",
     "cardType": "Legend"
   },
@@ -6066,5 +6070,104 @@
     "rarity": "NR",
     "color": "Blue",
     "cardType": "Unit"
+  },
+  "739096": {
+    "productId": 739096,
+    "name": "Rebecca - Guns and Giggles",
+    "cleanName": "Rebecca Guns and Giggles",
+    "groupId": 24982,
+    "groupName": "Edgerunners: Burn Bright",
+    "printNumber": "017",
+    "rarity": "R",
+    "color": null,
+    "cardType": null
+  },
+  "739097": {
+    "productId": 739097,
+    "name": "Zhuo - Maine's Answer",
+    "cleanName": "Zhuo Maines Answer",
+    "groupId": 24982,
+    "groupName": "Edgerunners: Burn Bright",
+    "printNumber": "028",
+    "rarity": "UC",
+    "color": "Red",
+    "cardType": "Gear"
+  },
+  "739098": {
+    "productId": 739098,
+    "name": "Gloria Martinez - On the Clock",
+    "cleanName": "Gloria Martinez On the Clock",
+    "groupId": 24982,
+    "groupName": "Edgerunners: Burn Bright",
+    "printNumber": "043",
+    "rarity": "UC",
+    "color": "Yellow",
+    "cardType": "Unit"
+  },
+  "739099": {
+    "productId": 739099,
+    "name": "Wired Reaver",
+    "cleanName": "Wired Reaver",
+    "groupId": 24982,
+    "groupName": "Edgerunners: Burn Bright",
+    "printNumber": "057",
+    "rarity": "C",
+    "color": "Yellow",
+    "cardType": "Unit"
+  },
+  "739100": {
+    "productId": 739100,
+    "name": "Dorio Gunnarsd\u00f3ttir - Cold Steel",
+    "cleanName": "Dorio Gunnarsdottir Cold Steel",
+    "groupId": 24982,
+    "groupName": "Edgerunners: Burn Bright",
+    "printNumber": "057",
+    "rarity": "R",
+    "color": null,
+    "cardType": null
+  },
+  "739101": {
+    "productId": 739101,
+    "name": "Lucyna Kushinada - Arasaka Prodigy",
+    "cleanName": "Lucyna Kushinada Arasaka Prodigy",
+    "groupId": 24982,
+    "groupName": "Edgerunners: Burn Bright",
+    "printNumber": "126",
+    "rarity": "C",
+    "color": null,
+    "cardType": null
+  },
+  "739093": {
+    "productId": 739093,
+    "name": "Lucyna Kushinada - Fresh Beginnings (004A)",
+    "cleanName": "Lucyna Kushinada Fresh Beginnings 004A",
+    "groupId": 24860,
+    "groupName": "Set 1 Promos",
+    "printNumber": "004a",
+    "rarity": "NR",
+    "color": "Blue",
+    "cardType": "Legend"
+  },
+  "739094": {
+    "productId": 739094,
+    "name": "Lucyna Kushinada - Fresh Beginnings (004B)",
+    "cleanName": "Lucyna Kushinada Fresh Beginnings 004B",
+    "groupId": 24860,
+    "groupName": "Set 1 Promos",
+    "printNumber": "004b",
+    "rarity": "NR",
+    "color": "Blue",
+    "cardType": "Legend"
+  },
+  "739095": {
+    "productId": 739095,
+    "name": "Lucyna Kushinada - Fresh Beginnings (Serialized)",
+    "cleanName": "Lucyna Kushinada Fresh Beginnings Serialized",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "028",
+    "rarity": "NR",
+    "color": "Blue",
+    "cardType": "Legend"
   }
 }
