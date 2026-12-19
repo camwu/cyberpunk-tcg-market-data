@@ -522,16 +522,15 @@ def match_collection_item(
     prod = None
     if variant and item_type != "Sealed":
         base_name = re.sub(rf"\s*\({re.escape(variant)}\)$", "", name, flags=re.IGNORECASE).strip()
+        base_raw_name = sanitize_card_name(base_prod.get("name") or "") if base_prod else ""
+        base_clean_name = (base_prod.get("cleanName") or "").strip() if base_prod else ""
         override_expansion = resolve_stamp_variant_expansion(variant)
         if override_expansion:
             target_group = override_expansion.lower()
-            if base_prod:
-                base_raw_name = sanitize_card_name(base_prod.get("name") or "")
-                if base_raw_name:
-                    prod = by_group_name.get((target_group, base_raw_name.lower()))
-                base_clean_name = (base_prod.get("cleanName") or "").strip()
-                if not prod and base_clean_name:
-                    prod = by_group_clean_name.get((target_group, base_clean_name.lower()))
+            if base_raw_name:
+                prod = by_group_name.get((target_group, base_raw_name.lower()))
+            if not prod and base_clean_name:
+                prod = by_group_clean_name.get((target_group, base_clean_name.lower()))
             if not prod:
                 prod = by_group_name.get((target_group, base_name.lower()))
             if not prod:
@@ -544,13 +543,13 @@ def match_collection_item(
                 prod = by_group_clean_name.get((lookup_expansion.lower(), variant_name))
             if not prod:
                 prod = by_group_clean_name.get((lookup_expansion.lower(), variant_clean))
-            if not prod and base_prod:
-                base_raw_name = sanitize_card_name(base_prod.get("name") or "")
-                if base_raw_name:
-                    prod = by_group_name.get((lookup_expansion.lower(), f"{base_raw_name} ({variant})".lower()))
-                base_clean_name = (base_prod.get("cleanName") or "").strip()
-                if not prod and base_clean_name:
-                    prod = by_group_clean_name.get((lookup_expansion.lower(), f"{base_clean_name} {variant}".lower()))
+            if not prod and base_raw_name:
+                prod = by_group_name.get((lookup_expansion.lower(), f"{base_raw_name} ({variant})".lower()))
+            if not prod and base_clean_name:
+                prod = by_group_clean_name.get((lookup_expansion.lower(), f"{base_clean_name} {variant}".lower()))
+        if not prod:
+            # Stamped lines sit on a base printing's CardNexus line, so row["price"] reflects the regular card.
+            fallback_price = 0.0
     else:
         if print_number:
             prod = base_prod if item_type != "Sealed" else by_group_pnum.get((lookup_expansion.lower(), print_number.lower()))

@@ -2177,7 +2177,7 @@ class TestPortfolioValuation(unittest.TestCase):
         self.assertEqual(meta["Set 1 Promos::003::Foil::2026-11-14"], (733736, None))
         self.assertEqual(meta["Set 1 Promos::002::Foil::2026-11-14"], (733739, None))
 
-    def test_judge_variant_cross_expansion_routing_and_edge_cases(self):
+    def _build_judge_fixture(self):
         base_ncb = {
             "productId": 719698,
             "name": "Maman Brigitte - Spirit of Death",
@@ -2240,6 +2240,42 @@ class TestPortfolioValuation(unittest.TestCase):
             },
             "by_name": {},
         }
+        catalog = {
+            "_groups": {
+                "24884": {"name": "Night City Brawl Season 1"},
+                "24927": {"name": "Judge Promos"},
+            },
+            "719698": base_ncb,
+            "733506": champ_ncb,
+            "735296": judge_prod,
+            "719694": unmatched_ncb,
+        }
+        return indexes, catalog
+
+    def _write_judge_price_caches(self):
+        with open(os.path.join(self.cache_dir, "2026-12-18.json"), "w", encoding="utf-8") as f:
+            json.dump({
+                "date": "2026-12-18",
+                "prices": {
+                    "719698": {"Foil": {"marketPrice": 6.50}},
+                    "733506": {"Foil": {"marketPrice": 79.00}},
+                    "735296": {"Foil": {"marketPrice": 3.75}},
+                    "719694": {"Foil": {"marketPrice": 12.00}},
+                },
+            }, f)
+        with open(os.path.join(self.cache_dir, "2026-12-19.json"), "w", encoding="utf-8") as f:
+            json.dump({
+                "date": "2026-12-19",
+                "prices": {
+                    "719698": {"Foil": {"marketPrice": 7.00}},
+                    "733506": {"Foil": {"marketPrice": 80.00}},
+                    "735296": {"Foil": {"marketPrice": 4.25}},
+                    "719694": {"Foil": {"marketPrice": 12.50}},
+                },
+            }, f)
+
+    def test_match_collection_item_judge_routing(self):
+        indexes, _ = self._build_judge_fixture()
 
         # NCB #015 tagged Judge resolves via base_prod's TCGplayer spelling even when row name differs
         row_diff_name = {
@@ -2271,51 +2307,29 @@ class TestPortfolioValuation(unittest.TestCase):
         self.assertTrue(is_matched_n)
         self.assertEqual(ctx_n.card_key, ctx_j.card_key)
 
-        # Judge-tagged card missing from Judge Promos stays unmatched without falling back to base_prod
-        row_missing = {
-            "name": "Wraith Marauders",
-            "expansion": "Night City Brawl Season 1",
-            "printNumber": "011",
-            "finish": "Foil",
-            "totalQtyOwned": 1,
-            "variant": "Judge",
-        }
-        prod_m, ctx_m, _, is_matched_m, _ = match_collection_item(row_missing, indexes, "2026-12-19")
-        self.assertFalse(is_matched_m)
-        self.assertIsNone(prod_m)
-        self.assertEqual(ctx_m.variant, "Judge")
-        self.assertEqual(ctx_m.expansion, "Night City Brawl Season 1")
+        # Unmatched Judge and Brawl Champ rows stay unmatched and clear base-card CSV fallback_price
+        for variant in ("Judge", "Brawl Champ"):
+            row_missing = {
+                "name": "Wraith Marauders",
+                "expansion": "Night City Brawl Season 1",
+                "printNumber": "011",
+                "finish": "Foil",
+                "totalQtyOwned": 1,
+                "price": 12.50,
+                "variant": variant,
+            }
+            prod_m, ctx_m, _, is_matched_m, _ = match_collection_item(row_missing, indexes, "2026-12-19")
+            self.assertFalse(is_matched_m)
+            self.assertIsNone(prod_m)
+            self.assertEqual(ctx_m.variant, variant)
+            self.assertEqual(ctx_m.expansion, "Night City Brawl Season 1")
+            self.assertEqual(ctx_m.fallback_price, 0.0)
 
-        # End-to-end valuation: re-keying, co-existence with NCB #015 and Brawl Champ, and duplicate collision
-        catalog = {
-            "_groups": {
-                "24884": {"name": "Night City Brawl Season 1"},
-                "24927": {"name": "Judge Promos"},
-            },
-            "719698": base_ncb,
-            "733506": champ_ncb,
-            "735296": judge_prod,
-        }
+    def test_judge_rekey_coexistence_and_unmatched_price_isolation(self):
+        _, catalog = self._build_judge_fixture()
         with open(os.path.join(self.temp_dir.name, "cards.json"), "w", encoding="utf-8") as f:
             json.dump(catalog, f)
-        with open(os.path.join(self.cache_dir, "2026-12-18.json"), "w", encoding="utf-8") as f:
-            json.dump({
-                "date": "2026-12-18",
-                "prices": {
-                    "719698": {"Foil": {"marketPrice": 6.50}},
-                    "733506": {"Foil": {"marketPrice": 79.00}},
-                    "735296": {"Foil": {"marketPrice": 3.75}},
-                },
-            }, f)
-        with open(os.path.join(self.cache_dir, "2026-12-19.json"), "w", encoding="utf-8") as f:
-            json.dump({
-                "date": "2026-12-19",
-                "prices": {
-                    "719698": {"Foil": {"marketPrice": 7.00}},
-                    "733506": {"Foil": {"marketPrice": 80.00}},
-                    "735296": {"Foil": {"marketPrice": 4.25}},
-                },
-            }, f)
+        self._write_judge_price_caches()
 
         # First day: copy entered untagged as NCB #015 establishes a 6.50 baseline
         untagged_csv = os.path.join(self.temp_dir.name, "judge_untagged.csv")
@@ -2332,14 +2346,15 @@ class TestPortfolioValuation(unittest.TestCase):
             force=True,
         )
 
-        # Second day: copy split and tagged Judge re-keys to Judge Promos::037 with 735296's own baseline (3.75)
+        # Second day: Judge copy re-keys to 735296's baseline; unmatched Judge CSV row ignores base price
         tagged_csv = os.path.join(self.temp_dir.name, "judge_tagged.csv")
         with open(tagged_csv, "w", encoding="utf-8") as f:
             f.write(
-                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
-                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-18: 1",\n'
-                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-19: 1","Brawl Champ"\n'
-                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-18: 1 (Judge)","Judge"\n'
+                "name,expansion,printNumber,finish,totalQtyOwned,price,notes,tags\n"
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,,"2026-12-18: 1",\n'
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,,"2026-12-19: 1","Brawl Champ"\n'
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,,"2026-12-18: 1 (Judge)","Judge"\n'
+                'Wraith Marauders,Night City Brawl Season 1,011,Foil,1,12.50,"2026-12-19: 1","Judge"\n'
             )
         res = calculate_portfolio_valuation(
             date_str="2026-12-19",
@@ -2348,20 +2363,30 @@ class TestPortfolioValuation(unittest.TestCase):
             db_path=self.db_path,
             force=True,
         )
-        self.assertEqual(res["total_cards"], 3)
+        self.assertEqual(res["total_cards"], 4)
         self.assertAlmostEqual(res["total_value"], round(7.00 + 80.00 + 4.25, 2), places=2)
 
         conn = sqlite3.connect(self.db_path)
         cur = conn.cursor()
         cur.execute("SELECT card_key, product_id, variant, baseline_market_price FROM card_metadata")
         meta = {r[0]: (r[1], r[2], r[3]) for r in cur.fetchall()}
+        cur.execute("SELECT card_key, unit_market_price FROM daily_snapshots WHERE date = '2026-12-19'")
+        snaps = dict(cur.fetchall())
         conn.close()
 
         self.assertEqual(meta["Night City Brawl Season 1::015::Foil::2026-12-18"], (719698, None, 6.50))
         self.assertEqual(meta["Night City Brawl Season 1::015::Brawl Champ::Foil::2026-12-19"], (733506, "Brawl Champ", 80.00))
         self.assertEqual(meta["Judge Promos::037::Foil::2026-12-18"], (735296, None, 3.75))
+        unmatched_key = "Night City Brawl Season 1::011::Judge::Foil::2026-12-19"
+        self.assertEqual(meta[unmatched_key], (None, "Judge", None))
+        self.assertIsNone(snaps[unmatched_key])
 
-        # Native Judge Promos row + Judge-tagged NCB row with same acquisition date fail closed
+    def test_judge_duplicate_key_collision_fails_closed(self):
+        _, catalog = self._build_judge_fixture()
+        with open(os.path.join(self.temp_dir.name, "cards.json"), "w", encoding="utf-8") as f:
+            json.dump(catalog, f)
+        self._write_judge_price_caches()
+
         collision_csv = os.path.join(self.temp_dir.name, "judge_collision.csv")
         with open(collision_csv, "w", encoding="utf-8") as f:
             f.write(
@@ -2369,12 +2394,13 @@ class TestPortfolioValuation(unittest.TestCase):
                 'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-18: 1","Judge"\n'
                 'Maman Brigitte - Spirit of Death,Judge Promos,037,Foil,1,"2026-12-18: 1",\n'
             )
+        fresh_db_path = os.path.join(self.temp_dir.name, "judge_collision.db")
         with self.assertRaises(CollectionValidationError) as err_ctx:
             calculate_portfolio_valuation(
                 date_str="2026-12-19",
                 collection_path=collision_csv,
                 cache_dir=self.cache_dir,
-                db_path=self.db_path,
+                db_path=fresh_db_path,
                 force=True,
             )
         self.assertIn("Duplicate valuation key collision", str(err_ctx.exception))
