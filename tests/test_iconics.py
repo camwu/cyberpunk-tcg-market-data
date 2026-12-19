@@ -2441,9 +2441,10 @@ process.stdout.write(JSON.stringify(out));
             tmp_path = Path(tmp)
             csv_path = tmp_path / "collection.csv"
             csv_path.write_text(
-                "name,expansion,printNumber,finish,totalQtyOwned,notes\n"
-                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,2,"2026-11-07: 1 (Brawl Champ); 2026-11-12: 1"\n'
-                'Wraith Marauders,Night City Brawl Season 1,011,Foil,1,"2026-11-21: 1 (Brawl Champ)"\n',
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,2,"2026-11-07: 1 (Brawl Champ); 2026-11-12: 1",\n'
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-19: 1 (Judge)","Judge"\n'
+                'Wraith Marauders,Night City Brawl Season 1,011,Foil,1,"2026-11-21: 1 (Brawl Champ)",\n',
                 encoding="utf-8",
             )
             db_path = tmp_path / "history.db"
@@ -2471,6 +2472,20 @@ process.stdout.write(JSON.stringify(out));
             self.assertEqual(counts.get(("Night City Brawl Season 1", "015", "Foil")), 1)
             self.assertNotIn(("Night City Brawl Season 1", "011", "Foil"), counts)
 
+            from tracker.iconics import _collect_variant_owned_counts
+            champ_counts, _, _ = _collect_variant_owned_counts(
+                str(csv_path),
+                vrows,
+                {
+                    ("Night City Brawl Season 1", "015"): "Foil",
+                    ("Night City Brawl Season 1", "011"): "Foil",
+                },
+                {"Night City Brawl Season 1"},
+                target_variant="Brawl Champ",
+            )
+            self.assertEqual(champ_counts.get(("Night City Brawl Season 1", "015", "Foil", "Brawl Champ")), 1)
+            self.assertNotIn(("Night City Brawl Season 1", "015", "Foil", "Judge"), champ_counts)
+
             acqs = load_collection_acquisitions(
                 str(csv_path),
                 str(db_path),
@@ -2483,6 +2498,8 @@ process.stdout.write(JSON.stringify(out));
             self.assertEqual(acqs[("Night City Brawl Season 1", "015", "Foil")]["qty"], 1)
             self.assertEqual(acqs[("Night City Brawl Season 1", "015", "Foil")]["date"], "2026-11-12")
             self.assertAlmostEqual(acqs[("Night City Brawl Season 1", "015", "Foil")]["cost"], 6.63)
+            self.assertIn(("Night City Brawl Season 1", "015", "Foil", "Judge"), acqs)
+            self.assertEqual(acqs[("Night City Brawl Season 1", "015", "Foil", "Judge")]["qty"], 1)
             self.assertNotIn(("Night City Brawl Season 1", "011", "Foil"), acqs)
 
     def test_load_ncb_champ_cards_pairing_fail_closed_and_variant_counts(self):

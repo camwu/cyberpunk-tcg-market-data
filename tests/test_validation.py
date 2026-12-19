@@ -764,6 +764,13 @@ Towerfall,Welcome to Night City - Beta,B034,Standard,1,1.50,not-a-date
         self.assertIsNone(res_uniform.error)
         self.assertEqual(res_uniform.lots, [("2026-11-14", 1, "Top 4")])
 
+        # Judge tag and matching parenthesized note emit zero unknown-tag warnings
+        res_judge = resolve_lots_with_tags_and_notes("Judge", "2026-12-19: 1 (Judge)", 1)
+        self.assertIsNone(res_judge.error)
+        self.assertEqual(res_judge.lots, [("2026-12-19", 1, "Judge")])
+        self.assertEqual(res_judge.unknown_col_tags, [])
+        self.assertEqual(res_judge.unknown_note_tags, [])
+
         # acquisitionDate column path honors tag_variant and rejects conflicting notes tag
         res_acq = resolve_lots_with_tags_and_notes("Brawl Champ", "", 1, acq_date_col="2026-11-07")
         self.assertIsNone(res_acq.error)

@@ -2177,6 +2177,208 @@ class TestPortfolioValuation(unittest.TestCase):
         self.assertEqual(meta["Set 1 Promos::003::Foil::2026-11-14"], (733736, None))
         self.assertEqual(meta["Set 1 Promos::002::Foil::2026-11-14"], (733739, None))
 
+    def test_judge_variant_cross_expansion_routing_and_edge_cases(self):
+        base_ncb = {
+            "productId": 719698,
+            "name": "Maman Brigitte - Spirit of Death",
+            "cleanName": "Maman Brigitte Spirit of Death",
+            "groupId": 24884,
+            "groupName": "Night City Brawl Season 1",
+            "printNumber": "015",
+            "rarity": "NR",
+            "color": "Blue",
+            "cardType": "Unit",
+        }
+        champ_ncb = {
+            "productId": 733506,
+            "name": "Maman Brigitte - Spirit of Death (Brawl Champ)",
+            "cleanName": "Maman Brigitte Spirit of Death Brawl Champ",
+            "groupId": 24884,
+            "groupName": "Night City Brawl Season 1",
+            "printNumber": None,
+            "rarity": None,
+            "color": None,
+            "cardType": None,
+        }
+        judge_prod = {
+            "productId": 735296,
+            "name": "Maman Brigitte - Spirit of Death",
+            "cleanName": "Maman Brigitte Spirit of Death",
+            "groupId": 24927,
+            "groupName": "Judge Promos",
+            "printNumber": "037",
+            "rarity": "NR",
+            "color": "Blue",
+            "cardType": "Unit",
+        }
+        unmatched_ncb = {
+            "productId": 719694,
+            "name": "Wraith Marauders",
+            "cleanName": "Wraith Marauders",
+            "groupId": 24884,
+            "groupName": "Night City Brawl Season 1",
+            "printNumber": "011",
+            "rarity": "NR",
+            "color": "Red",
+            "cardType": "Unit",
+        }
+        indexes = {
+            "by_group_pnum": {
+                ("night city brawl season 1", "015"): base_ncb,
+                ("night city brawl season 1", "011"): unmatched_ncb,
+                ("judge promos", "037"): judge_prod,
+            },
+            "by_group_name": {
+                ("night city brawl season 1", "maman brigitte - spirit of death"): base_ncb,
+                ("night city brawl season 1", "maman brigitte - spirit of death (brawl champ)"): champ_ncb,
+                ("judge promos", "maman brigitte - spirit of death"): judge_prod,
+            },
+            "by_group_clean_name": {
+                ("night city brawl season 1", "maman brigitte spirit of death"): base_ncb,
+                ("night city brawl season 1", "maman brigitte spirit of death brawl champ"): champ_ncb,
+                ("judge promos", "maman brigitte spirit of death"): judge_prod,
+            },
+            "by_name": {},
+        }
+
+        # NCB #015 tagged Judge resolves via base_prod's TCGplayer spelling even when row name differs
+        row_diff_name = {
+            "name": "Maman Brigitte: Spirit of Death",
+            "expansion": "Night City Brawl Season 1",
+            "printNumber": "015",
+            "finish": "Foil",
+            "totalQtyOwned": 1,
+            "variant": "Judge",
+        }
+        prod_j, ctx_j, _, is_matched_j, _ = match_collection_item(row_diff_name, indexes, "2026-12-19")
+        self.assertTrue(is_matched_j)
+        self.assertEqual(prod_j["productId"], 735296)
+        self.assertEqual(ctx_j.expansion, "Judge Promos")
+        self.assertEqual(ctx_j.print_number, "037")
+        self.assertIsNone(ctx_j.variant)
+        self.assertEqual(ctx_j.card_key, "Judge Promos::037::Foil::2026-12-19")
+
+        # Native Judge Promos row also carrying a Judge tag resolves to the identical canonical key
+        row_native = {
+            "name": "Maman Brigitte - Spirit of Death",
+            "expansion": "Judge Promos",
+            "printNumber": "037",
+            "finish": "Foil",
+            "totalQtyOwned": 1,
+            "variant": "Judge",
+        }
+        _, ctx_n, _, is_matched_n, _ = match_collection_item(row_native, indexes, "2026-12-19")
+        self.assertTrue(is_matched_n)
+        self.assertEqual(ctx_n.card_key, ctx_j.card_key)
+
+        # Judge-tagged card missing from Judge Promos stays unmatched without falling back to base_prod
+        row_missing = {
+            "name": "Wraith Marauders",
+            "expansion": "Night City Brawl Season 1",
+            "printNumber": "011",
+            "finish": "Foil",
+            "totalQtyOwned": 1,
+            "variant": "Judge",
+        }
+        prod_m, ctx_m, _, is_matched_m, _ = match_collection_item(row_missing, indexes, "2026-12-19")
+        self.assertFalse(is_matched_m)
+        self.assertIsNone(prod_m)
+        self.assertEqual(ctx_m.variant, "Judge")
+        self.assertEqual(ctx_m.expansion, "Night City Brawl Season 1")
+
+        # End-to-end valuation: re-keying, co-existence with NCB #015 and Brawl Champ, and duplicate collision
+        catalog = {
+            "_groups": {
+                "24884": {"name": "Night City Brawl Season 1"},
+                "24927": {"name": "Judge Promos"},
+            },
+            "719698": base_ncb,
+            "733506": champ_ncb,
+            "735296": judge_prod,
+        }
+        with open(os.path.join(self.temp_dir.name, "cards.json"), "w", encoding="utf-8") as f:
+            json.dump(catalog, f)
+        with open(os.path.join(self.cache_dir, "2026-12-18.json"), "w", encoding="utf-8") as f:
+            json.dump({
+                "date": "2026-12-18",
+                "prices": {
+                    "719698": {"Foil": {"marketPrice": 6.50}},
+                    "733506": {"Foil": {"marketPrice": 79.00}},
+                    "735296": {"Foil": {"marketPrice": 3.75}},
+                },
+            }, f)
+        with open(os.path.join(self.cache_dir, "2026-12-19.json"), "w", encoding="utf-8") as f:
+            json.dump({
+                "date": "2026-12-19",
+                "prices": {
+                    "719698": {"Foil": {"marketPrice": 7.00}},
+                    "733506": {"Foil": {"marketPrice": 80.00}},
+                    "735296": {"Foil": {"marketPrice": 4.25}},
+                },
+            }, f)
+
+        # First day: copy entered untagged as NCB #015 establishes a 6.50 baseline
+        untagged_csv = os.path.join(self.temp_dir.name, "judge_untagged.csv")
+        with open(untagged_csv, "w", encoding="utf-8") as f:
+            f.write(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,2,"2026-12-18: 2",\n'
+            )
+        calculate_portfolio_valuation(
+            date_str="2026-12-18",
+            collection_path=untagged_csv,
+            cache_dir=self.cache_dir,
+            db_path=self.db_path,
+            force=True,
+        )
+
+        # Second day: copy split and tagged Judge re-keys to Judge Promos::037 with 735296's own baseline (3.75)
+        tagged_csv = os.path.join(self.temp_dir.name, "judge_tagged.csv")
+        with open(tagged_csv, "w", encoding="utf-8") as f:
+            f.write(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-18: 1",\n'
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-19: 1","Brawl Champ"\n'
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-18: 1 (Judge)","Judge"\n'
+            )
+        res = calculate_portfolio_valuation(
+            date_str="2026-12-19",
+            collection_path=tagged_csv,
+            cache_dir=self.cache_dir,
+            db_path=self.db_path,
+            force=True,
+        )
+        self.assertEqual(res["total_cards"], 3)
+        self.assertAlmostEqual(res["total_value"], round(7.00 + 80.00 + 4.25, 2), places=2)
+
+        conn = sqlite3.connect(self.db_path)
+        cur = conn.cursor()
+        cur.execute("SELECT card_key, product_id, variant, baseline_market_price FROM card_metadata")
+        meta = {r[0]: (r[1], r[2], r[3]) for r in cur.fetchall()}
+        conn.close()
+
+        self.assertEqual(meta["Night City Brawl Season 1::015::Foil::2026-12-18"], (719698, None, 6.50))
+        self.assertEqual(meta["Night City Brawl Season 1::015::Brawl Champ::Foil::2026-12-19"], (733506, "Brawl Champ", 80.00))
+        self.assertEqual(meta["Judge Promos::037::Foil::2026-12-18"], (735296, None, 3.75))
+
+        # Native Judge Promos row + Judge-tagged NCB row with same acquisition date fail closed
+        collision_csv = os.path.join(self.temp_dir.name, "judge_collision.csv")
+        with open(collision_csv, "w", encoding="utf-8") as f:
+            f.write(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,"2026-12-18: 1","Judge"\n'
+                'Maman Brigitte - Spirit of Death,Judge Promos,037,Foil,1,"2026-12-18: 1",\n'
+            )
+        with self.assertRaises(CollectionValidationError) as err_ctx:
+            calculate_portfolio_valuation(
+                date_str="2026-12-19",
+                collection_path=collision_csv,
+                cache_dir=self.cache_dir,
+                db_path=self.db_path,
+                force=True,
+            )
+        self.assertIn("Duplicate valuation key collision", str(err_ctx.exception))
+
 
 class TestReportFormatting(unittest.TestCase):
 
