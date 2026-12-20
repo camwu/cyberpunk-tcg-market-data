@@ -2277,13 +2277,14 @@ class TestPortfolioValuation(unittest.TestCase):
     def test_match_collection_item_judge_routing(self):
         indexes, _ = self._build_judge_fixture()
 
-        # NCB #015 tagged Judge resolves via base_prod's TCGplayer spelling even when row name differs
+        # NCB #015 tagged Judge resolves via base_prod's TCGplayer spelling and clears base-card fallback_price
         row_diff_name = {
             "name": "Maman Brigitte: Spirit of Death",
             "expansion": "Night City Brawl Season 1",
             "printNumber": "015",
             "finish": "Foil",
             "totalQtyOwned": 1,
+            "price": 6.50,
             "variant": "Judge",
         }
         prod_j, ctx_j, _, is_matched_j, _ = match_collection_item(row_diff_name, indexes, "2026-12-19")
@@ -2293,19 +2294,52 @@ class TestPortfolioValuation(unittest.TestCase):
         self.assertEqual(ctx_j.print_number, "037")
         self.assertIsNone(ctx_j.variant)
         self.assertEqual(ctx_j.card_key, "Judge Promos::037::Foil::2026-12-19")
+        self.assertEqual(ctx_j.fallback_price, 0.0)
 
-        # Native Judge Promos row also carrying a Judge tag resolves to the identical canonical key
+        # Matched Brawl Champ line on a base printing also clears base-card fallback_price
+        row_brawl = {
+            "name": "Maman Brigitte - Spirit of Death",
+            "expansion": "Night City Brawl Season 1",
+            "printNumber": "015",
+            "finish": "Foil",
+            "totalQtyOwned": 1,
+            "price": 6.50,
+            "variant": "Brawl Champ",
+        }
+        prod_b, ctx_b, _, is_matched_b, _ = match_collection_item(row_brawl, indexes, "2026-12-19")
+        self.assertTrue(is_matched_b)
+        self.assertEqual(prod_b["productId"], 733506)
+        self.assertEqual(ctx_b.fallback_price, 0.0)
+
+        # Native Judge Promos row carrying a Judge tag resolves identically and preserves its own fallback_price
         row_native = {
             "name": "Maman Brigitte - Spirit of Death",
             "expansion": "Judge Promos",
             "printNumber": "037",
             "finish": "Foil",
             "totalQtyOwned": 1,
+            "price": 3.75,
             "variant": "Judge",
         }
         _, ctx_n, _, is_matched_n, _ = match_collection_item(row_native, indexes, "2026-12-19")
         self.assertTrue(is_matched_n)
         self.assertEqual(ctx_n.card_key, ctx_j.card_key)
+        self.assertEqual(ctx_n.fallback_price, 3.75)
+
+        # Unmatched native Judge Promos row carrying a Judge tag also preserves its own fallback_price
+        row_native_unmatched = {
+            "name": "Unlisted Promo",
+            "expansion": "Judge Promos",
+            "printNumber": "099",
+            "finish": "Foil",
+            "totalQtyOwned": 1,
+            "price": 15.00,
+            "variant": "Judge",
+        }
+        prod_nu, ctx_nu, _, is_matched_nu, _ = match_collection_item(row_native_unmatched, indexes, "2026-12-19")
+        self.assertFalse(is_matched_nu)
+        self.assertIsNone(prod_nu)
+        self.assertEqual(ctx_nu.fallback_price, 15.00)
 
         # Unmatched Judge and Brawl Champ rows stay unmatched and clear base-card CSV fallback_price
         for variant in ("Judge", "Brawl Champ"):
@@ -2404,6 +2438,47 @@ class TestPortfolioValuation(unittest.TestCase):
                 force=True,
             )
         self.assertIn("Duplicate valuation key collision", str(err_ctx.exception))
+
+    def test_matched_routed_judge_without_catalog_price_ignores_base_csv_price(self):
+        _, catalog = self._build_judge_fixture()
+        with open(os.path.join(self.temp_dir.name, "cards.json"), "w", encoding="utf-8") as f:
+            json.dump(catalog, f)
+        with open(os.path.join(self.cache_dir, "2026-12-19.json"), "w", encoding="utf-8") as f:
+            json.dump({
+                "date": "2026-12-19",
+                "prices": {
+                    "719698": {"Foil": {"marketPrice": 6.50}},
+                },
+            }, f)
+
+        csv_path = os.path.join(self.temp_dir.name, "judge_no_price.csv")
+        with open(csv_path, "w", encoding="utf-8") as f:
+            f.write(
+                "name,expansion,printNumber,finish,totalQtyOwned,price,notes,tags\n"
+                'Maman Brigitte - Spirit of Death,Night City Brawl Season 1,015,Foil,1,6.50,"2026-12-19: 1","Judge"\n'
+            )
+        fresh_db_path = os.path.join(self.temp_dir.name, "judge_no_price.db")
+        res = calculate_portfolio_valuation(
+            date_str="2026-12-19",
+            collection_path=csv_path,
+            cache_dir=self.cache_dir,
+            db_path=fresh_db_path,
+            force=True,
+        )
+        self.assertEqual(res["total_cards"], 1)
+        self.assertEqual(res["total_value"], 0.0)
+
+        conn = sqlite3.connect(fresh_db_path)
+        cur = conn.cursor()
+        cur.execute("SELECT card_key, product_id, baseline_market_price FROM card_metadata")
+        meta = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
+        cur.execute("SELECT card_key, unit_market_price FROM daily_snapshots WHERE date = '2026-12-19'")
+        snaps = dict(cur.fetchall())
+        conn.close()
+
+        key = "Judge Promos::037::Foil::2026-12-19"
+        self.assertEqual(meta[key], (735296, None))
+        self.assertIsNone(snaps[key])
 
 
 class TestReportFormatting(unittest.TestCase):

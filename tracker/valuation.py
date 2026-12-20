@@ -547,8 +547,11 @@ def match_collection_item(
                 prod = by_group_name.get((lookup_expansion.lower(), f"{base_raw_name} ({variant})".lower()))
             if not prod and base_clean_name:
                 prod = by_group_clean_name.get((lookup_expansion.lower(), f"{base_clean_name} {variant}".lower()))
-        if not prod:
-            # Stamped lines sit on a base printing's CardNexus line, so row["price"] reflects the regular card.
+        is_native_override_row = bool(
+            override_expansion and lookup_expansion.lower() == override_expansion.lower()
+        )
+        if not is_native_override_row:
+            # Stamped lines on base printings carry the regular card's CSV price; preserve price only on native override-expansion rows.
             fallback_price = 0.0
     else:
         if print_number:
