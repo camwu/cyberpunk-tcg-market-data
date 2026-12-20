@@ -57,10 +57,15 @@ STAMP_VARIANTS: tuple[str, ...] = (
     "Brawl Champ",
     "Showdown Champ",
     "Top 4",
+    "Judge",
 )
 
 STAMP_VARIANT_MAP: dict[str, str] = {
     v.lower(): v for v in STAMP_VARIANTS
+}
+
+STAMP_VARIANT_EXPANSION_OVERRIDES: dict[str, str] = {
+    "Judge": "Judge Promos",
 }
 
 EXPANSION_ALIASES: dict[str, str] = {
@@ -74,6 +79,16 @@ def normalize_stamp_variant(tag: Optional[str]) -> Optional[str]:
         return None
     cleaned = tag.strip().lower()
     return STAMP_VARIANT_MAP.get(cleaned)
+
+
+def resolve_stamp_variant_expansion(variant: Optional[str]) -> Optional[str]:
+    """Returns a target catalog group override when a stamp variant lives in a separate expansion."""
+    if not variant:
+        return None
+    canonical = normalize_stamp_variant(variant)
+    if not canonical:
+        return None
+    return STAMP_VARIANT_EXPANSION_OVERRIDES.get(canonical)
 
 
 def resolve_expansion_alias(expansion: str) -> str:

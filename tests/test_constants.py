@@ -13,10 +13,12 @@ from tracker.constants import (
     CANONICAL_RARITIES,
     RARITY_MAP,
     STAMP_VARIANTS,
+    STAMP_VARIANT_EXPANSION_OVERRIDES,
     EXPANSION_ALIASES,
     normalize_rarity,
     normalize_stamp_variant,
     resolve_expansion_alias,
+    resolve_stamp_variant_expansion,
 )
 import tracker.config
 import tracker.sync
@@ -109,16 +111,25 @@ class TestConstants(unittest.TestCase):
         self.assertEqual(normalize_rarity("Sealed"), "Sealed")
 
     def test_stamp_variants_and_expansion_aliases(self):
-        self.assertEqual(STAMP_VARIANTS, ("Brawl Champ", "Showdown Champ", "Top 4"))
+        self.assertEqual(STAMP_VARIANTS, ("Brawl Champ", "Showdown Champ", "Top 4", "Judge"))
         self.assertEqual(normalize_stamp_variant("Brawl Champ"), "Brawl Champ")
         self.assertEqual(normalize_stamp_variant("  brawl champ "), "Brawl Champ")
         self.assertEqual(normalize_stamp_variant("SHOWDOWN CHAMP"), "Showdown Champ")
         self.assertEqual(normalize_stamp_variant("top 4"), "Top 4")
+        self.assertEqual(normalize_stamp_variant("  jUdGe "), "Judge")
         # Casual notes or typos return None
         self.assertIsNone(normalize_stamp_variant("one non-foil"))
         self.assertIsNone(normalize_stamp_variant("Brawl Chmap"))
         self.assertIsNone(normalize_stamp_variant(""))
         self.assertIsNone(normalize_stamp_variant(None))
+
+        self.assertEqual(STAMP_VARIANT_EXPANSION_OVERRIDES, {"Judge": "Judge Promos"})
+        self.assertEqual(resolve_stamp_variant_expansion("Judge"), "Judge Promos")
+        self.assertEqual(resolve_stamp_variant_expansion("  judge "), "Judge Promos")
+        self.assertIsNone(resolve_stamp_variant_expansion("Brawl Champ"))
+        self.assertIsNone(resolve_stamp_variant_expansion("Top 4"))
+        self.assertIsNone(resolve_stamp_variant_expansion("Unknown"))
+        self.assertIsNone(resolve_stamp_variant_expansion(None))
 
         self.assertIn("night city showdown s1", EXPANSION_ALIASES)
         self.assertEqual(resolve_expansion_alias("Night City Showdown S1"), "Set 1 Promos")

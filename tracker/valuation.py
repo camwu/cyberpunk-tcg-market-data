@@ -30,6 +30,7 @@ from tracker.constants import (
     normalize_rarity,
     normalize_stamp_variant,
     resolve_expansion_alias,
+    resolve_stamp_variant_expansion,
 )
 
 
@@ -521,20 +522,37 @@ def match_collection_item(
     prod = None
     if variant and item_type != "Sealed":
         base_name = re.sub(rf"\s*\({re.escape(variant)}\)$", "", name, flags=re.IGNORECASE).strip()
-        variant_name = f"{base_name} ({variant})".lower()
-        variant_clean = f"{base_name} {variant}".lower()
-        prod = by_group_name.get((lookup_expansion.lower(), variant_name))
-        if not prod:
-            prod = by_group_clean_name.get((lookup_expansion.lower(), variant_name))
-        if not prod:
-            prod = by_group_clean_name.get((lookup_expansion.lower(), variant_clean))
-        if not prod and base_prod:
-            base_raw_name = sanitize_card_name(base_prod.get("name") or "")
+        base_raw_name = sanitize_card_name(base_prod.get("name") or "") if base_prod else ""
+        base_clean_name = (base_prod.get("cleanName") or "").strip() if base_prod else ""
+        override_expansion = resolve_stamp_variant_expansion(variant)
+        if override_expansion:
+            target_group = override_expansion.lower()
             if base_raw_name:
+                prod = by_group_name.get((target_group, base_raw_name.lower()))
+            if not prod and base_clean_name:
+                prod = by_group_clean_name.get((target_group, base_clean_name.lower()))
+            if not prod:
+                prod = by_group_name.get((target_group, base_name.lower()))
+            if not prod:
+                prod = by_group_clean_name.get((target_group, base_name.lower()))
+        else:
+            variant_name = f"{base_name} ({variant})".lower()
+            variant_clean = f"{base_name} {variant}".lower()
+            prod = by_group_name.get((lookup_expansion.lower(), variant_name))
+            if not prod:
+                prod = by_group_clean_name.get((lookup_expansion.lower(), variant_name))
+            if not prod:
+                prod = by_group_clean_name.get((lookup_expansion.lower(), variant_clean))
+            if not prod and base_raw_name:
                 prod = by_group_name.get((lookup_expansion.lower(), f"{base_raw_name} ({variant})".lower()))
-            base_clean_name = (base_prod.get("cleanName") or "").strip()
             if not prod and base_clean_name:
                 prod = by_group_clean_name.get((lookup_expansion.lower(), f"{base_clean_name} {variant}".lower()))
+        is_native_override_row = bool(
+            override_expansion and lookup_expansion.lower() == override_expansion.lower()
+        )
+        if not is_native_override_row:
+            # Stamped lines on base printings carry the regular card's CSV price; preserve price only on native override-expansion rows.
+            fallback_price = 0.0
     else:
         if print_number:
             prod = base_prod if item_type != "Sealed" else by_group_pnum.get((lookup_expansion.lower(), print_number.lower()))
