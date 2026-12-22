@@ -50,7 +50,7 @@
     },
     "24883": {
       "name": "Edgerunner Open Season 1",
-      "modifiedOn": "2026-12-16T15:51:31.17"
+      "modifiedOn": "2026-12-22T17:22:56.563"
     },
     "24927": {
       "name": "Judge Promos",
@@ -6166,6 +6166,193 @@
     "groupId": 24883,
     "groupName": "Edgerunner Open Season 1",
     "printNumber": "028",
+    "rarity": "NR",
+    "color": "Blue",
+    "cardType": "Legend"
+  },
+  "739585": {
+    "productId": 739585,
+    "name": "Guts - Rebecca's Carnage",
+    "cleanName": "Guts Rebeccas Carnage",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "055",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739586": {
+    "productId": 739586,
+    "name": "V - StreetKid (Finalist)",
+    "cleanName": "V StreetKid Finalist",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "021",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739587": {
+    "productId": 739587,
+    "name": "Judy Alvarez - Braindance Maestro (Finalist)",
+    "cleanName": "Judy Alvarez Braindance Maestro Finalist",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "023",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739591": {
+    "productId": 739591,
+    "name": "Industrial Assembly (Open Regional)",
+    "cleanName": "Industrial Assembly Open Regional",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "008",
+    "rarity": "NR",
+    "color": "Red",
+    "cardType": "Program"
+  },
+  "739601": {
+    "productId": 739601,
+    "name": "Trust No One (Open Regional)",
+    "cleanName": "Trust No One Open Regional",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "011",
+    "rarity": "NR",
+    "color": "Blue",
+    "cardType": "Program"
+  },
+  "739602": {
+    "productId": 739602,
+    "name": "Peace Offering (Open Regional)",
+    "cleanName": "Peace Offering Open Regional",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "010",
+    "rarity": "NR",
+    "color": "Green",
+    "cardType": "Program"
+  },
+  "739603": {
+    "productId": 739603,
+    "name": "Afterparty at Lizzie's (Open Regional)",
+    "cleanName": "Afterparty at Lizzies Open Regional",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "009",
+    "rarity": "NR",
+    "color": "Yellow",
+    "cardType": "Program"
+  },
+  "739604": {
+    "productId": 739604,
+    "name": "Muamar Reyes - El Capitan (Finalist)",
+    "cleanName": "Muamar Reyes El Capitan Finalist",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "022",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739605": {
+    "productId": 739605,
+    "name": "Dexter DeShawn - Off the Grid (Finalist)",
+    "cleanName": "Dexter DeShawn Off the Grid Finalist",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "020",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739606": {
+    "productId": 739606,
+    "name": "V - StreetKid (Champion)",
+    "cleanName": "V StreetKid Champion",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "025",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739607": {
+    "productId": 739607,
+    "name": "Dexter DeShawn - Off the Grid (Champion)",
+    "cleanName": "Dexter DeShawn Off the Grid Champion",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "024",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739608": {
+    "productId": 739608,
+    "name": "Muamar Reyes - El Capitan (Champion)",
+    "cleanName": "Muamar Reyes El Capitan Champion",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "026",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739609": {
+    "productId": 739609,
+    "name": "Judy Alvarez - Braindance Maestro (Champion)",
+    "cleanName": "Judy Alvarez Braindance Maestro Champion",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "027",
+    "rarity": "NR",
+    "color": null,
+    "cardType": null
+  },
+  "739610": {
+    "productId": 739610,
+    "name": "Dexter DeShawn - Off the Grid (Open Regional)",
+    "cleanName": "Dexter DeShawn Off the Grid Open Regional",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "016",
+    "rarity": "NR",
+    "color": "Red",
+    "cardType": "Legend"
+  },
+  "739611": {
+    "productId": 739611,
+    "name": "V - StreetKid (Open Regional)",
+    "cleanName": "V StreetKid Open Regional",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "017",
+    "rarity": "NR",
+    "color": "Red",
+    "cardType": "Legend"
+  },
+  "739612": {
+    "productId": 739612,
+    "name": "Muamar Reyes - El Capitan (Open Regional)",
+    "cleanName": "Muamar Reyes El Capitan Open Regional",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "018",
+    "rarity": "NR",
+    "color": "Yellow",
+    "cardType": "Legend"
+  },
+  "739613": {
+    "productId": 739613,
+    "name": "Judy Alvarez - Braindance Maestro (Open Regional)",
+    "cleanName": "Judy Alvarez Braindance Maestro Open Regional",
+    "groupId": 24883,
+    "groupName": "Edgerunner Open Season 1",
+    "printNumber": "019",
     "rarity": "NR",
     "color": "Blue",
     "cardType": "Legend"
