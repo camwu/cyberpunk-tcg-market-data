@@ -2041,6 +2041,41 @@ _DASHBOARD_CSS = """    :root {
       color: var(--text);
       white-space: nowrap;
     }
+    .empty-filter-state {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      max-width: 520px;
+      margin: 40px auto;
+      padding: 32px 24px;
+      text-align: center;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--text-muted);
+    }
+    .empty-filter-message {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .empty-reset-btn {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--accent);
+      font-size: 12px;
+      font-family: var(--font-mono);
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .empty-reset-btn:hover {
+      background: var(--card-hover);
+      color: var(--text);
+      border-color: var(--text-muted);
+    }
     html.preload-comparison .tier-section { display: none !important; }
     html.preload-comparison #view-comparison { display: block !important; }
     html.preload-comparison #cluster-basis,
@@ -3408,16 +3443,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
             tiles.forEach(tile => gridElem.appendChild(tile));
           });
         }
-
-        countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
-        const hasActiveFilters = Boolean(q || r.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
-        const resetBtn = document.getElementById('btn-reset-filters');
-        if (resetBtn) resetBtn.classList.toggle('is-active', hasActiveFilters);
-        if (typeof syncTierHeaderStickyBounds === 'function') syncTierHeaderStickyBounds();
-        return;
-      }
-
-      if (currentSet === 'eor') {
+      } else if (currentSet === 'eor') {
         if (sectionNR) sectionNR.style.display = 'none';
         if (sectionNRC) sectionNRC.style.display = 'none';
         if (ncbTableView) ncbTableView.style.display = 'none';
@@ -3449,186 +3475,174 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
             tiles.forEach(tile => gridElem.appendChild(tile));
           });
         }
+      } else {
+        if (sectionNR) sectionNR.style.display = 'none';
+        if (sectionNRC) sectionNRC.style.display = 'none';
+        if (ncbTableView) ncbTableView.style.display = 'none';
+        if (sectionEOR) sectionEOR.style.display = 'none';
+        if (sectionEORStamped) sectionEORStamped.style.display = 'none';
+        if (sectionEORSerialized) sectionEORSerialized.style.display = 'none';
+        if (eorTableView) eorTableView.style.display = 'none';
 
-        countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
-        const hasActiveFilters = Boolean(q || r.length > 0 || ser.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
-        const resetBtn = document.getElementById('btn-reset-filters');
-        if (resetBtn) resetBtn.classList.toggle('is-active', hasActiveFilters);
-        if (typeof syncTierHeaderStickyBounds === 'function') syncTierHeaderStickyBounds();
-        return;
-      }
+        if (currentEdition === 'comparison') {
+          const rows = document.querySelectorAll('tr.comp-row');
+          const sectionCounts = {};
+          const sectionTotals = {};
+          tierCodes.forEach(code => {
+            sectionCounts[code] = 0;
+            sectionTotals[code] = { bPrice: 0, rPrice: 0, pairedCount: 0, visibleCount: 0, bOwned: 0, rOwned: 0 };
+          });
 
-      if (sectionNR) sectionNR.style.display = 'none';
-      if (sectionNRC) sectionNRC.style.display = 'none';
-      if (ncbTableView) ncbTableView.style.display = 'none';
-      if (sectionEOR) sectionEOR.style.display = 'none';
-      if (sectionEORStamped) sectionEORStamped.style.display = 'none';
-      if (sectionEORSerialized) sectionEORSerialized.style.display = 'none';
-      if (eorTableView) eorTableView.style.display = 'none';
+          rows.forEach(row => {
+            const name = row.dataset.name;
+            const num = row.dataset.num.toLowerCase();
+            const cleanNum = num.replace(/^b/, '');
+            const rarity = row.dataset.rarity;
+            const color = row.dataset.color;
+            const cardType = row.dataset.type;
+            const isOwned = (parseInt(row.dataset.ownedB) || 0) > 0 || (parseInt(row.dataset.ownedR) || 0) > 0;
 
-      if (currentEdition === 'comparison') {
-        const rows = document.querySelectorAll('tr.comp-row');
-        const sectionCounts = {};
-        const sectionTotals = {};
-        tierCodes.forEach(code => {
-          sectionCounts[code] = 0;
-          sectionTotals[code] = { bPrice: 0, rPrice: 0, pairedCount: 0, visibleCount: 0, bOwned: 0, rOwned: 0 };
-        });
+            const matchesQ = !q || name.includes(q) || num.includes(q) || cleanNum.includes(q);
+            const matchesR = r.length === 0 || r.includes(rarity);
+            const matchesC = c.length === 0 || c.includes(color);
+            const matchesT = t.length === 0 || t.includes(cardType);
+            const matchesO = o.length === 0 || (o.includes('owned') && isOwned) || (o.includes('unowned') && !isOwned);
 
-        rows.forEach(row => {
-          const name = row.dataset.name;
-          const num = row.dataset.num.toLowerCase();
-          const cleanNum = num.replace(/^b/, '');
-          const rarity = row.dataset.rarity;
-          const color = row.dataset.color;
-          const cardType = row.dataset.type;
-          const isOwned = (parseInt(row.dataset.ownedB) || 0) > 0 || (parseInt(row.dataset.ownedR) || 0) > 0;
-
-          const matchesQ = !q || name.includes(q) || num.includes(q) || cleanNum.includes(q);
-          const matchesR = r.length === 0 || r.includes(rarity);
-          const matchesC = c.length === 0 || c.includes(color);
-          const matchesT = t.length === 0 || t.includes(cardType);
-          const matchesO = o.length === 0 || (o.includes('owned') && isOwned) || (o.includes('unowned') && !isOwned);
-
-          if (matchesQ && matchesR && matchesC && matchesT && matchesO) {
-            row.style.display = '';
-            totalVisible++;
-            if (sectionCounts[rarity] !== undefined) {
-              sectionCounts[rarity]++;
-              sectionTotals[rarity].visibleCount++;
-              if (row.dataset.paired === '1') {
-                sectionTotals[rarity].bPrice += parseFloat(row.dataset.bPrice) || 0;
-                sectionTotals[rarity].rPrice += parseFloat(row.dataset.rPrice) || 0;
-                sectionTotals[rarity].pairedCount++;
-              }
-              sectionTotals[rarity].bOwned += parseInt(row.dataset.ownedB) || 0;
-              sectionTotals[rarity].rOwned += parseInt(row.dataset.ownedR) || 0;
-            }
-          } else {
-            row.style.display = 'none';
-          }
-        });
-
-        tierCodes.forEach(code => {
-          const sub = document.getElementById(`comp-sub-${code}`);
-          if (sub) sub.style.display = (sectionCounts[code] > 0) ? 'block' : 'none';
-          const tot = sectionTotals[code];
-          const labelEl = document.getElementById(`total-label-${code}`);
-          const bPriceEl = document.getElementById(`total-b-price-${code}`);
-          const rPriceEl = document.getElementById(`total-r-price-${code}`);
-          const spDlrEl = document.getElementById(`total-sp-dlr-${code}`);
-          const spPctEl = document.getElementById(`total-sp-pct-${code}`);
-          const bOwnedEl = document.getElementById(`total-b-owned-${code}`);
-          const rOwnedEl = document.getElementById(`total-r-owned-${code}`);
-
-          if (tot && bPriceEl && rPriceEl && spDlrEl && spPctEl && bOwnedEl && rOwnedEl) {
-            if (labelEl) {
-              labelEl.textContent = (tot.pairedCount < tot.visibleCount)
-                ? `Total (${tot.pairedCount}/${tot.visibleCount} pairs)`
-                : 'Total';
-            }
-            spDlrEl.classList.remove('comp-premium-pos', 'comp-premium-neg');
-            spPctEl.classList.remove('comp-premium-pos', 'comp-premium-neg');
-            if (tot.pairedCount > 0) {
-              bPriceEl.textContent = `$${tot.bPrice.toFixed(2)}`;
-              rPriceEl.textContent = `$${tot.rPrice.toFixed(2)}`;
-              const spDlr = tot.bPrice - tot.rPrice;
-              const spPct = tot.rPrice > 0 ? (spDlr / tot.rPrice * 100) : 0;
-              let dlrStr = '$0.00';
-              if (spDlr > 0) dlrStr = `+$${spDlr.toFixed(2)}`;
-              else if (spDlr < 0) dlrStr = `-$${Math.abs(spDlr).toFixed(2)}`;
-              spDlrEl.textContent = dlrStr;
-              spPctEl.textContent = `${spDlr > 0 ? '+' : ''}${spPct.toFixed(1)}%`;
-              if (spDlr > 0) {
-                spDlrEl.classList.add('comp-premium-pos');
-                spPctEl.classList.add('comp-premium-pos');
-              } else if (spDlr < 0) {
-                spDlrEl.classList.add('comp-premium-neg');
-                spPctEl.classList.add('comp-premium-neg');
+            if (matchesQ && matchesR && matchesC && matchesT && matchesO) {
+              row.style.display = '';
+              totalVisible++;
+              if (sectionCounts[rarity] !== undefined) {
+                sectionCounts[rarity]++;
+                sectionTotals[rarity].visibleCount++;
+                if (row.dataset.paired === '1') {
+                  sectionTotals[rarity].bPrice += parseFloat(row.dataset.bPrice) || 0;
+                  sectionTotals[rarity].rPrice += parseFloat(row.dataset.rPrice) || 0;
+                  sectionTotals[rarity].pairedCount++;
+                }
+                sectionTotals[rarity].bOwned += parseInt(row.dataset.ownedB) || 0;
+                sectionTotals[rarity].rOwned += parseInt(row.dataset.ownedR) || 0;
               }
             } else {
-              bPriceEl.textContent = 'N/A';
-              rPriceEl.textContent = 'N/A';
-              spDlrEl.textContent = 'N/A';
-              spPctEl.textContent = 'N/A';
+              row.style.display = 'none';
             }
-            bOwnedEl.textContent = tot.bOwned;
-            rOwnedEl.textContent = tot.rOwned;
-          }
-        });
-
-        tierCodes.forEach(code => {
-          const table = document.getElementById(`table-${code}`);
-          if (!table) return;
-          const tbody = table.querySelector('tbody');
-          if (!tbody) return;
-          const activeTh = table.querySelector('th.sortable.sort-asc, th.sortable.sort-desc');
-          const activeCol = activeTh ? activeTh.dataset.col : null;
-          const activeDir = activeTh && activeTh.classList.contains('sort-asc') ? 1 : -1;
-          const tableRows = Array.from(tbody.querySelectorAll('tr.comp-row'));
-          tableRows.sort((a, b) => {
-            if (activeCol) {
-              return compareTableRowsByCol(a, b, activeCol, activeDir);
-            }
-            if (sort === 'price-desc') {
-              const cmp = compareNullableNums(a.dataset.bPrice, b.dataset.bPrice, -1);
-              if (cmp !== 0) return cmp;
-            } else if (sort === 'price-asc') {
-              const cmp = compareNullableNums(a.dataset.bPrice, b.dataset.bPrice, 1);
-              if (cmp !== 0) return cmp;
-            } else if (sort === 'gain-desc' || sort === 'gain-all-desc' || sort === 'gain-acq-desc') {
-              const cmp = compareNullableNums(a.dataset.spreadPct, b.dataset.spreadPct, -1);
-              if (cmp !== 0) return cmp;
-            }
-            return (parseInt(a.dataset.num.replace(/\D/g, ''), 10) || 0) - (parseInt(b.dataset.num.replace(/\D/g, ''), 10) || 0);
           });
-          tableRows.forEach(row => tbody.appendChild(row));
-        });
 
-        syncComparisonOverview();
-        countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
-        const hasActiveFilters = Boolean(q || r.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
-        const resetBtn = document.getElementById('btn-reset-filters');
-        if (resetBtn) resetBtn.classList.toggle('is-active', hasActiveFilters);
-        if (typeof syncTierHeaderStickyBounds === 'function') syncTierHeaderStickyBounds();
-        return;
+          tierCodes.forEach(code => {
+            const sub = document.getElementById(`comp-sub-${code}`);
+            if (sub) sub.style.display = (sectionCounts[code] > 0) ? 'block' : 'none';
+            const tot = sectionTotals[code];
+            const labelEl = document.getElementById(`total-label-${code}`);
+            const bPriceEl = document.getElementById(`total-b-price-${code}`);
+            const rPriceEl = document.getElementById(`total-r-price-${code}`);
+            const spDlrEl = document.getElementById(`total-sp-dlr-${code}`);
+            const spPctEl = document.getElementById(`total-sp-pct-${code}`);
+            const bOwnedEl = document.getElementById(`total-b-owned-${code}`);
+            const rOwnedEl = document.getElementById(`total-r-owned-${code}`);
+
+            if (tot && bPriceEl && rPriceEl && spDlrEl && spPctEl && bOwnedEl && rOwnedEl) {
+              if (labelEl) {
+                labelEl.textContent = (tot.pairedCount < tot.visibleCount)
+                  ? `Total (${tot.pairedCount}/${tot.visibleCount} pairs)`
+                  : 'Total';
+              }
+              spDlrEl.classList.remove('comp-premium-pos', 'comp-premium-neg');
+              spPctEl.classList.remove('comp-premium-pos', 'comp-premium-neg');
+              if (tot.pairedCount > 0) {
+                bPriceEl.textContent = `$${tot.bPrice.toFixed(2)}`;
+                rPriceEl.textContent = `$${tot.rPrice.toFixed(2)}`;
+                const spDlr = tot.bPrice - tot.rPrice;
+                const spPct = tot.rPrice > 0 ? (spDlr / tot.rPrice * 100) : 0;
+                let dlrStr = '$0.00';
+                if (spDlr > 0) dlrStr = `+$${spDlr.toFixed(2)}`;
+                else if (spDlr < 0) dlrStr = `-$${Math.abs(spDlr).toFixed(2)}`;
+                spDlrEl.textContent = dlrStr;
+                spPctEl.textContent = `${spDlr > 0 ? '+' : ''}${spPct.toFixed(1)}%`;
+                if (spDlr > 0) {
+                  spDlrEl.classList.add('comp-premium-pos');
+                  spPctEl.classList.add('comp-premium-pos');
+                } else if (spDlr < 0) {
+                  spDlrEl.classList.add('comp-premium-neg');
+                  spPctEl.classList.add('comp-premium-neg');
+                }
+              } else {
+                bPriceEl.textContent = 'N/A';
+                rPriceEl.textContent = 'N/A';
+                spDlrEl.textContent = 'N/A';
+                spPctEl.textContent = 'N/A';
+              }
+              bOwnedEl.textContent = tot.bOwned;
+              rOwnedEl.textContent = tot.rOwned;
+            }
+          });
+
+          tierCodes.forEach(code => {
+            const table = document.getElementById(`table-${code}`);
+            if (!table) return;
+            const tbody = table.querySelector('tbody');
+            if (!tbody) return;
+            const activeTh = table.querySelector('th.sortable.sort-asc, th.sortable.sort-desc');
+            const activeCol = activeTh ? activeTh.dataset.col : null;
+            const activeDir = activeTh && activeTh.classList.contains('sort-asc') ? 1 : -1;
+            const tableRows = Array.from(tbody.querySelectorAll('tr.comp-row'));
+            tableRows.sort((a, b) => {
+              if (activeCol) {
+                return compareTableRowsByCol(a, b, activeCol, activeDir);
+              }
+              if (sort === 'price-desc') {
+                const cmp = compareNullableNums(a.dataset.bPrice, b.dataset.bPrice, -1);
+                if (cmp !== 0) return cmp;
+              } else if (sort === 'price-asc') {
+                const cmp = compareNullableNums(a.dataset.bPrice, b.dataset.bPrice, 1);
+                if (cmp !== 0) return cmp;
+              } else if (sort === 'gain-desc' || sort === 'gain-all-desc' || sort === 'gain-acq-desc') {
+                const cmp = compareNullableNums(a.dataset.spreadPct, b.dataset.spreadPct, -1);
+                if (cmp !== 0) return cmp;
+              }
+              return (parseInt(a.dataset.num.replace(/\D/g, ''), 10) || 0) - (parseInt(b.dataset.num.replace(/\D/g, ''), 10) || 0);
+            });
+            tableRows.forEach(row => tbody.appendChild(row));
+          });
+
+          syncComparisonOverview();
+        } else {
+          tierCodes.forEach(code => {
+            const sectionElem = document.getElementById(`section-${code}`);
+            const gridElem = document.getElementById(`grid-${code}`);
+            if (!sectionElem || !gridElem) return;
+
+            const tiles = Array.from(gridElem.getElementsByClassName('card-tile'));
+            let sectionVisible = 0;
+
+            tiles.forEach(tile => {
+              const edition = tile.dataset.edition;
+              if (edition !== currentEdition) {
+                tile.style.display = 'none';
+                return;
+              }
+
+              if (tileMatchesFilters(tile, q, r, c, t, o)) {
+                tile.style.display = 'flex';
+                sectionVisible++;
+                totalVisible++;
+              } else {
+                tile.style.display = 'none';
+              }
+            });
+
+            sectionElem.style.display = sectionVisible > 0 ? 'block' : 'none';
+
+            const activeTiles = tiles.filter(tile => tile.dataset.edition === currentEdition);
+            sortCardTiles(activeTiles, sort);
+            activeTiles.forEach(tile => gridElem.appendChild(tile));
+          });
+        }
       }
 
-      tierCodes.forEach(code => {
-        const sectionElem = document.getElementById(`section-${code}`);
-        const gridElem = document.getElementById(`grid-${code}`);
-        if (!sectionElem || !gridElem) return;
-
-        const tiles = Array.from(gridElem.getElementsByClassName('card-tile'));
-        let sectionVisible = 0;
-
-        tiles.forEach(tile => {
-          const edition = tile.dataset.edition;
-          if (edition !== currentEdition) {
-            tile.style.display = 'none';
-            return;
-          }
-
-          if (tileMatchesFilters(tile, q, r, c, t, o)) {
-            tile.style.display = 'flex';
-            sectionVisible++;
-            totalVisible++;
-          } else {
-            tile.style.display = 'none';
-          }
-        });
-
-        sectionElem.style.display = sectionVisible > 0 ? 'block' : 'none';
-
-        const activeTiles = tiles.filter(tile => tile.dataset.edition === currentEdition);
-        sortCardTiles(activeTiles, sort);
-        activeTiles.forEach(tile => gridElem.appendChild(tile));
-      });
-
       countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
-      const hasActiveFilters = Boolean(q || r.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
+      const hasActiveFilters = Boolean(q || r.length > 0 || ser.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
       const resetBtn = document.getElementById('btn-reset-filters');
       if (resetBtn) resetBtn.classList.toggle('is-active', hasActiveFilters);
+      syncEmptyFilterState(totalVisible, hasActiveFilters);
       if (typeof syncTierHeaderStickyBounds === 'function') syncTierHeaderStickyBounds();
     }
 
@@ -3640,6 +3654,12 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       });
       applyFilters();
       saveState();
+    }
+
+    function syncEmptyFilterState(totalVisible, hasActiveFilters) {
+      const emptyEl = document.getElementById('empty-filter-state');
+      if (!emptyEl) return;
+      emptyEl.style.display = (totalVisible === 0 && hasActiveFilters) ? 'flex' : 'none';
     }
 
     function onFilterChange() {
@@ -5054,7 +5074,11 @@ def generate_html_dashboard(
 {_HEADER_HYDRATION_JS}
     hydrateHeaderControls();
   </script>
-{tier_sections_html}{ncb_section_html}{eor_section_html}{comp_view_html}{ncb_table_view_html}{eor_table_view_html}  <div id="chart-tooltip" class="chart-tooltip"></div>
+{tier_sections_html}{ncb_section_html}{eor_section_html}{comp_view_html}{ncb_table_view_html}{eor_table_view_html}  <div id="empty-filter-state" class="empty-filter-state" style="display:none;" role="status" aria-live="polite">
+    <p class="empty-filter-message">No cards match the current filters.</p>
+    <button type="button" class="empty-reset-btn" onclick="resetAllFilters()">Reset Filters</button>
+  </div>
+  <div id="chart-tooltip" class="chart-tooltip"></div>
 
   <script>
     const totalCardCount = {total_card_count};
