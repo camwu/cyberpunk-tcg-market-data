@@ -27,6 +27,8 @@ from tracker.constants import (
     REPO_ROOT,
     REPO_PRICES_DIR,
     REPO_CARDS_FILE,
+    EOR_S1_GROUP,
+    EOR_STAMPED_OVERRIDE_MAP,
     normalize_rarity,
     normalize_stamp_variant,
     resolve_expansion_alias,
@@ -536,17 +538,25 @@ def match_collection_item(
             if not prod:
                 prod = by_group_clean_name.get((target_group, base_name.lower()))
         else:
-            variant_name = f"{base_name} ({variant})".lower()
-            variant_clean = f"{base_name} {variant}".lower()
-            prod = by_group_name.get((lookup_expansion.lower(), variant_name))
-            if not prod:
-                prod = by_group_clean_name.get((lookup_expansion.lower(), variant_name))
-            if not prod:
-                prod = by_group_clean_name.get((lookup_expansion.lower(), variant_clean))
-            if not prod and base_raw_name:
-                prod = by_group_name.get((lookup_expansion.lower(), f"{base_raw_name} ({variant})".lower()))
-            if not prod and base_clean_name:
-                prod = by_group_clean_name.get((lookup_expansion.lower(), f"{base_clean_name} {variant}".lower()))
+            if (
+                lookup_expansion.lower() == EOR_S1_GROUP.lower()
+                and base_prod is not None
+                and print_number is not None
+                and EOR_STAMPED_OVERRIDE_MAP.get(print_number) == variant
+            ):
+                prod = base_prod
+            else:
+                variant_name = f"{base_name} ({variant})".lower()
+                variant_clean = f"{base_name} {variant}".lower()
+                prod = by_group_name.get((lookup_expansion.lower(), variant_name))
+                if not prod:
+                    prod = by_group_clean_name.get((lookup_expansion.lower(), variant_name))
+                if not prod:
+                    prod = by_group_clean_name.get((lookup_expansion.lower(), variant_clean))
+                if not prod and base_raw_name:
+                    prod = by_group_name.get((lookup_expansion.lower(), f"{base_raw_name} ({variant})".lower()))
+                if not prod and base_clean_name:
+                    prod = by_group_clean_name.get((lookup_expansion.lower(), f"{base_clean_name} {variant}".lower()))
         is_native_override_row = bool(
             override_expansion and lookup_expansion.lower() == override_expansion.lower()
         )

@@ -12,6 +12,7 @@ EOR_S1_GROUP: str = "Edgerunner Open Season 1"
 EOR_SEC_BASE: str = "EOR"
 EOR_SEC_STAMPED: str = "EOR-STAMPED"
 EOR_SEC_SERIALIZED: str = "EOR-SERIALIZED"
+EOR_STAMPED_OVERRIDE_MAP: dict[str, str] = {"055": "Champion"}
 
 USER_AGENT: str = "CyberpunkTCGMarketTracker/1.0"
 

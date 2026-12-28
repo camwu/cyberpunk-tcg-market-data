@@ -19,6 +19,7 @@ from tracker.constants import (
     EOR_SEC_BASE,
     EOR_SEC_STAMPED,
     EOR_SEC_SERIALIZED,
+    EOR_STAMPED_OVERRIDE_MAP,
     normalize_rarity,
     normalize_stamp_variant,
     resolve_expansion_alias,
@@ -70,7 +71,11 @@ class TestConstants(unittest.TestCase):
         self.assertEqual(EOR_SEC_BASE, "EOR")
         self.assertEqual(EOR_SEC_STAMPED, "EOR-STAMPED")
         self.assertEqual(EOR_SEC_SERIALIZED, "EOR-SERIALIZED")
+        self.assertEqual(EOR_STAMPED_OVERRIDE_MAP, {"055": "Champion"})
+        self.assertIs(tracker.valuation.EOR_S1_GROUP, EOR_S1_GROUP)
+        self.assertIs(tracker.valuation.EOR_STAMPED_OVERRIDE_MAP, EOR_STAMPED_OVERRIDE_MAP)
         self.assertIs(tracker.iconics.EOR_S1_GROUP, EOR_S1_GROUP)
+        self.assertIs(tracker.iconics.EOR_STAMPED_OVERRIDE_MAP, EOR_STAMPED_OVERRIDE_MAP)
         self.assertIs(tracker.iconics.EOR_SEC_BASE, EOR_SEC_BASE)
         self.assertIs(tracker.iconics.EOR_SEC_STAMPED, EOR_SEC_STAMPED)
         self.assertIs(tracker.iconics.EOR_SEC_SERIALIZED, EOR_SEC_SERIALIZED)

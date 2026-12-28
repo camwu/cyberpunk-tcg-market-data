@@ -22,6 +22,7 @@ from tracker.constants import (
     EOR_SEC_BASE,
     EOR_SEC_STAMPED,
     EOR_SEC_SERIALIZED,
+    EOR_STAMPED_OVERRIDE_MAP,
 )
 from tracker.config import load_config
 from tracker.iconics_common import (
@@ -41,7 +42,6 @@ NCB_S1_GROUP = "Night City Brawl Season 1"
 NCB_BRAWL_CHAMP_VARIANT = "Brawl Champ"
 
 _EOR_STAMP_SUFFIXES: Tuple[str, ...] = ("Open Regional", "Finalist", "Champion")
-_EOR_STAMPED_OVERRIDE_MAP: Dict[str, str] = {"055": "Champion"}
 _EOR_BASE_PRINT_NUMBERS: Set[str] = {
     "001", "002", "003", "004", "005", "006", "007",
     "012", "013", "014", "015",
@@ -914,7 +914,7 @@ def _classify_eor_card(print_number: str, raw_name: str) -> Tuple[str, Optional[
         if name_lower.endswith(token):
             return EOR_SEC_STAMPED, suffix, False, suffix.lower().replace(" ", "_")
 
-    override_stamp = _EOR_STAMPED_OVERRIDE_MAP.get(print_number)
+    override_stamp = EOR_STAMPED_OVERRIDE_MAP.get(print_number)
     if override_stamp:
         return EOR_SEC_STAMPED, override_stamp, False, override_stamp.lower().replace(" ", "_")
 

@@ -2531,6 +2531,15 @@ class TestPortfolioValuation(unittest.TestCase):
                 "color": None,
                 "cardType": None,
             },
+            "739585": {
+                "productId": 739585,
+                "name": "Guts - Rebecca's Carnage",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "055",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Gear",
+            },
             "719698": {
                 "productId": 719698,
                 "name": "Maman Brigitte - Spirit of Death",
@@ -2552,6 +2561,7 @@ class TestPortfolioValuation(unittest.TestCase):
             ("Industrial Assembly", "Edgerunner Open Season 1", "004", "Open Regional", 739591, "008", "Red", "Program"),
             ("Dexter DeShawn - Off the Grid", "Edgerunner Open Season 1", "012", "Finalist", 739605, "020", "Red", "Legend"),
             ("Dexter DeShawn - Off the Grid", "Edgerunner Open Season 1", "012", "Champion", 739607, "024", "Red", "Legend"),
+            ("Guts - Rebecca's Carnage", "Edgerunner Open Season 1", "055", "Champion", 739585, "055", "Red", "Gear"),
         ]
         for name, exp, base_pnum, tag, exp_pid, exp_pnum, exp_color, exp_type in cases:
             prod, ctx, _dkey, matched, _label = match_collection_item(
@@ -2576,6 +2586,24 @@ class TestPortfolioValuation(unittest.TestCase):
             self.assertEqual(ctx.card_type, exp_type)
             self.assertEqual(ctx.card_key, f"{exp}::{exp_pnum}::Foil::2026-12-27")
 
+        # Mismatched stamp tag on EOR #055 stays unmatched and clears fallback_price
+        _prod, ctx_mismatch, _dkey, matched_mismatch, _label = match_collection_item(
+            {
+                "name": "Guts - Rebecca's Carnage",
+                "expansion": "Edgerunner Open Season 1",
+                "printNumber": "055",
+                "finish": "Foil",
+                "totalQtyOwned": 1,
+                "price": 50.0,
+                "variant": "Finalist",
+            },
+            indexes,
+            "2026-12-27",
+        )
+        self.assertFalse(matched_mismatch)
+        self.assertEqual(ctx_mismatch.fallback_price, 0.0)
+        self.assertEqual(ctx_mismatch.variant, "Finalist")
+
         # Non-EOR Champion tag does not match EOR products and safely clears fallback_price
         _prod, ctx_other, _dkey, matched_other, _label = match_collection_item(
             {
@@ -2593,6 +2621,63 @@ class TestPortfolioValuation(unittest.TestCase):
         self.assertFalse(matched_other)
         self.assertEqual(ctx_other.fallback_price, 0.0)
         self.assertEqual(ctx_other.variant, "Champion")
+
+    def test_eor_055_champion_tagged_valuation_uses_catalog_market_price(self):
+        cards_file = os.path.join(self.temp_dir.name, "cards.json")
+        with open(cards_file, "w", encoding="utf-8") as f:
+            json.dump({
+                "_groups": {
+                    "24883": {"name": "Edgerunner Open Season 1"},
+                },
+                "739585": {
+                    "productId": 739585,
+                    "name": "Guts - Rebecca's Carnage",
+                    "cleanName": "Guts Rebeccas Carnage",
+                    "groupName": "Edgerunner Open Season 1",
+                    "printNumber": "055",
+                    "rarity": "NR",
+                    "color": "Red",
+                    "cardType": "Gear",
+                },
+            }, f)
+
+        price_file = os.path.join(self.cache_dir, "2026-12-27.json")
+        with open(price_file, "w", encoding="utf-8") as f:
+            json.dump({
+                "date": "2026-12-27",
+                "prices": {
+                    "739585": {"Foil": {"marketPrice": 123.45}},
+                },
+            }, f)
+
+        csv_path = os.path.join(self.temp_dir.name, "eor_055_champion.csv")
+        with open(csv_path, "w", encoding="utf-8") as f:
+            f.write(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Guts - Rebecca\'s Carnage,Edgerunner Open Season 1,055,Foil,1,"2026-12-27: 1","Champion"\n'
+            )
+
+        res = calculate_portfolio_valuation(
+            date_str="2026-12-27",
+            collection_path=csv_path,
+            cache_dir=self.cache_dir,
+            db_path=self.db_path,
+            force=True,
+        )
+        self.assertEqual(res["total_cards"], 1)
+        self.assertAlmostEqual(res["total_value"], 123.45, places=2)
+
+        conn = sqlite3.connect(self.db_path)
+        cur = conn.cursor()
+        cur.execute("SELECT card_key, product_id, variant FROM card_metadata")
+        meta = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
+        cur.execute("SELECT card_key, unit_market_price FROM daily_snapshots WHERE date = '2026-12-27'")
+        snaps = dict(cur.fetchall())
+        conn.close()
+
+        key = "Edgerunner Open Season 1::055::Foil::2026-12-27"
+        self.assertEqual(meta, {key: (739585, None)})
+        self.assertAlmostEqual(snaps[key], 123.45, places=2)
 
 
 class TestReportFormatting(unittest.TestCase):
