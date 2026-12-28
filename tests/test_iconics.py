@@ -4007,14 +4007,38 @@ class TestEdgerunnerOpenSeason1(unittest.TestCase):
             )
             self.assertEqual(acq_no_map[("Edgerunner Open Season 1", "004", "Foil", "Open Regional")]["cost"], 0.0)
 
-            # Merge helper combines qty and weighted cost cleanly across candidates
-            merged = _merge_acquisition_candidates([
-                acq_with_map[("Edgerunner Open Season 1", "004", "Foil", "Open Regional")],
-                acq_with_map[("Edgerunner Open Season 1", "008", "Foil", "Open Regional")],
-                acq_with_map[("Edgerunner Open Season 1", "008", "Foil")],
+            # Merge helper combines qty, earliest date, weighted-average cost, and mixed zero-cost fallback
+            merged_weighted = _merge_acquisition_candidates([
+                {
+                    "date": "2026-12-20",
+                    "rawDate": "2026-12-20",
+                    "cost": 800.0,
+                    "qty": 1,
+                    "finish": "Foil",
+                    "lots": [("2026-12-20", 1)],
+                    "lot_entries": [("2026-12-20", 1, 800.0, "2026-12-20")],
+                },
+                {
+                    "date": "2026-12-15",
+                    "rawDate": "2026-12-14",
+                    "cost": 950.0,
+                    "qty": 2,
+                    "finish": "Foil",
+                    "lots": [("2026-12-15", 2)],
+                    "lot_entries": [("2026-12-15", 2, 950.0, "2026-12-14")],
+                },
             ])
-            self.assertEqual(merged["qty"], 3)
-            self.assertEqual(merged["cost"], 850.0)
+            self.assertEqual(merged_weighted["qty"], 3)
+            self.assertEqual(merged_weighted["date"], "2026-12-15")
+            self.assertEqual(merged_weighted["rawDate"], "2026-12-14")
+            self.assertAlmostEqual(merged_weighted["cost"], 900.0)
+
+            merged_mixed_zero = _merge_acquisition_candidates([
+                acq_with_map[("Edgerunner Open Season 1", "004", "Foil", "Open Regional")],
+                acq_no_map[("Edgerunner Open Season 1", "004", "Foil", "Open Regional")],
+            ])
+            self.assertEqual(merged_mixed_zero["qty"], 2)
+            self.assertEqual(merged_mixed_zero["cost"], 0.0)
 
             eor_cards = load_eor_cards(cards_path=cards_file, prices_dir=prices_dir, collection_path=str(col_csv))
             # Verify trajectory builder uses the stored SQLite baseline ($850.00) when lot date >= first_priced_date
@@ -4074,6 +4098,14 @@ class TestEdgerunnerOpenSeason1(unittest.TestCase):
             # while WNC beta/retail snapshots still include 2026-12-10.
             self.assertIn('"eor": "1 market snapshots (2026-12-27 to 2026-12-27)"', html_eor)
             self.assertIn('"beta": "2 market snapshots (2026-12-10 to 2026-12-27)"', html_eor)
+            # Pre-cutoff 2026-12-10 acquisition on #004 clamps to 2026-12-27 ($31.06), not 2026-12-10 ($28.00)
+            tile_004_start = html_eor.index('data-pid="718541"')
+            tile_004_end = html_eor.index('</div>\n      </div>\n', tile_004_start)
+            tile_004_html = html_eor[tile_004_start:tile_004_end]
+            self.assertIn('data-has-acq="1"', tile_004_html)
+            self.assertIn('data-cacq="0.00"', tile_004_html)
+            self.assertIn("Acq base:</span> <span class=\"price-sub-val\">$31.06</span>", tile_004_html)
+            self.assertNotIn("$28.00", tile_004_html)
 
             # Minimal catalog without EOR cards omits EOR tab/sections and sets hasEor = false
             catalog = json.loads(cards_file.read_text(encoding="utf-8"))
