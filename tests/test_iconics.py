@@ -4118,11 +4118,17 @@ class TestEdgerunnerOpenSeason1(unittest.TestCase):
             }
             no_eor_cards_file = tmp_path / "cards_no_eor.json"
             no_eor_cards_file.write_text(json.dumps(no_eor_catalog), encoding="utf-8")
+            no_eor_col_csv = tmp_path / "col_no_eor.csv"
+            no_eor_col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Adam Smasher,Welcome to Night City - Beta,B141,Foil,1,"2026-12-10: 1",""\n',
+                encoding="utf-8",
+            )
             out_no_eor = tmp_path / "no_eor.html"
             with patch("tracker.iconics.REPO_ROOT", tmp_path):
                 rc2, _ = run_iconics_comparison(
                     output_path=str(out_no_eor),
-                    collection_path=None,
+                    collection_path=str(no_eor_col_csv),
                     cards_path=no_eor_cards_file,
                     prices_dir=prices_dir,
                     database_path="",
