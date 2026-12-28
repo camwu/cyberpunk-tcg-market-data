@@ -4380,6 +4380,269 @@ process.stdout.write(JSON.stringify({{
         self.assertEqual(js_res["tblOpenRegVisible"], ["008"])
         self.assertEqual(js_res["tblOpenRegLowTotal"], "$849.99")
 
+    def test_empty_filter_state_html_and_node_vm(self):
+        from tracker.iconics_html import _DASHBOARD_JS_BODY, _SET_STATE_JS
+
+        # 1. Verify generated HTML markup contains the global empty-state container and styles.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            col_csv = tmp_path / "col.csv"
+            col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n",
+                encoding="utf-8",
+            )
+            out_html = tmp_path / "dashboard.html"
+            with patch("tracker.iconics.REPO_ROOT", tmp_path):
+                rc, _ = run_iconics_comparison(
+                    output_path=str(out_html),
+                    collection_path=str(col_csv),
+                    cards_path=cards_file,
+                    prices_dir=prices_dir,
+                    database_path="",
+                )
+            self.assertEqual(rc, 0)
+            html_text = out_html.read_text(encoding="utf-8")
+            self.assertIn(
+                '<div id="empty-filter-state" class="empty-filter-state" style="display:none;" role="status" aria-live="polite">',
+                html_text,
+            )
+            self.assertIn("No cards match the current filters.", html_text)
+            self.assertIn(
+                '<button type="button" class="empty-reset-btn" onclick="resetAllFilters()">Reset Filters</button>',
+                html_text,
+            )
+            self.assertIn("function syncEmptyFilterState(totalVisible, hasActiveFilters)", html_text)
+
+        # 2. Execute applyFilters(), resetAllFilters(), and syncEmptyFilterState() directly under Node vm.
+        node_bin = _require_node(self)
+        tile_match_js = "    function tileMatchesFilters(" + _DASHBOARD_JS_BODY.split("    function tileMatchesFilters(", 1)[1].split("    function sortCardTiles(", 1)[0]
+        promo_tbl_js = "    function _applyPromoTableFilters(" + _DASHBOARD_JS_BODY.split("    function _applyPromoTableFilters(", 1)[1].split("    function onFilterChange(", 1)[0]
+        parse_num_js = "    function parseNum(" + _DASHBOARD_JS_BODY.split("    function parseNum(", 1)[1].split("    function fmtCurrency(", 1)[0]
+        compare_col_js = "    function compareTableRowsByCol(" + _DASHBOARD_JS_BODY.split("    function compareTableRowsByCol(", 1)[1].split("    function initFilters(", 1)[0]
+
+        state_js = json.dumps(_SET_STATE_JS)
+        filter_js = json.dumps(parse_num_js + "\n" + compare_col_js + "\n" + tile_match_js + "\n" + promo_tbl_js)
+        driver = f"""
+const vm = require('vm');
+
+function makeClassList(initial) {{
+  const set = new Set(initial || []);
+  return {{
+    add: (...cls) => cls.forEach(c => set.add(c)),
+    remove: (...cls) => cls.forEach(c => set.delete(c)),
+    toggle: (c, force) => {{
+      const next = force === undefined ? !set.has(c) : Boolean(force);
+      if (next) set.add(c); else set.delete(c);
+      return next;
+    }},
+    contains: (c) => set.has(c)
+  }};
+}}
+function makeEl(id, extra) {{
+  return Object.assign({{
+    id, textContent: '', value: '', style: {{ display: '' }},
+    classList: makeClassList([]),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getElementsByClassName: () => [],
+    appendChild: () => {{}}
+  }}, extra || {{}});
+}}
+function makeTile(edition, name, num, rarity, color, type, ownedQty, eorVariant, serialized) {{
+  return {{
+    style: {{ display: '' }},
+    dataset: {{ edition, name, num, rarity, color, type, ownedQty: String(ownedQty), eorVariant: eorVariant || 'unstamped', serialized: serialized || '0' }}
+  }};
+}}
+function makeRow(cls, dataset) {{
+  return {{ style: {{ display: '' }}, dataset: Object.assign({{}}, dataset) }};
+}}
+
+const emptyStateEl = makeEl('empty-filter-state', {{ style: {{ display: 'none' }} }});
+const resetBtnEl = makeEl('btn-reset-filters');
+const countDisplayEl = makeEl('count-display');
+const searchInputEl = makeEl('search-input');
+const sortSelectEl = makeEl('sort-select', {{ value: 'num-asc' }});
+
+const cats = ['color', 'type', 'rarity', 'variant', 'eor-variant', 'eor-serialized', 'ownership'];
+const checkboxes = {{}};
+cats.forEach(c => {{ checkboxes[c] = []; }});
+checkboxes['ownership'] = [{{ value: 'owned', checked: false }}, {{ value: 'unowned', checked: false }}];
+checkboxes['eor-serialized'] = [{{ value: '0', checked: false }}, {{ value: '1', checked: false }}];
+
+let gridTilesByCode = {{}};
+let compRows = [];
+let ncbRows = [];
+let eorRows = [];
+
+const elements = {{
+  'empty-filter-state': emptyStateEl,
+  'btn-reset-filters': resetBtnEl,
+}};
+['NR', 'NRC', 'EOR', 'EOR-STAMPED', 'EOR-SERIALIZED', 'IL', 'IO', 'IS'].forEach(code => {{
+  elements[`section-${{code}}`] = makeEl(`section-${{code}}`);
+  elements[`grid-${{code}}`] = makeEl(`grid-${{code}}`, {{
+    getElementsByClassName: (cls) => cls === 'card-tile' ? (gridTilesByCode[code] || []) : []
+  }});
+  elements[`comp-sub-${{code}}`] = makeEl(`comp-sub-${{code}}`);
+  elements[`ncb-sub-${{code}}`] = makeEl(`ncb-sub-${{code}}`);
+  elements[`eor-sub-${{code}}`] = makeEl(`eor-sub-${{code}}`);
+}});
+cats.forEach(cat => {{
+  elements[`menu-${{cat}}`] = makeEl(`menu-${{cat}}`, {{
+    querySelectorAll: (sel) => sel.includes(':checked') ? checkboxes[cat].filter(b => b.checked) : checkboxes[cat]
+  }});
+}});
+
+const ctx = {{
+  currentSet: 'wnc',
+  currentEdition: 'beta',
+  currentNcbView: 'charts',
+  currentEorView: 'charts',
+  setViewMeta: {{
+    totalCardCount: 1, wncRetailCardCount: 1,
+    ncbCardCount: 1, ncbChampCardCount: 0,
+    eorBaseCardCount: 1, eorStampedCardCount: 0, eorSerializedCardCount: 0
+  }},
+  searchInput: searchInputEl,
+  sortSelect: sortSelectEl,
+  countDisplay: countDisplayEl,
+  multiselectCategories: cats,
+  tierCodes: ['IL'],
+  ncbSectionCodes: ['NR'],
+  eorSectionCodes: ['EOR'],
+  sectionNR: elements['section-NR'],
+  sectionNRC: elements['section-NRC'],
+  ncbTableView: makeEl('view-ncb-table'),
+  sectionEOR: elements['section-EOR'],
+  sectionEORStamped: elements['section-EOR-STAMPED'],
+  sectionEORSerialized: elements['section-EOR-SERIALIZED'],
+  eorTableView: makeEl('view-eor-table'),
+  getSelected: (cat) => checkboxes[cat].filter(b => b.checked).map(b => b.value),
+  updateBadge: () => {{}},
+  sortCardTiles: () => {{}},
+  syncComparisonOverview: () => {{}},
+  syncTierHeaderStickyBounds: () => {{}},
+  saveState: () => {{}},
+  document: {{
+    getElementById: (id) => elements[id] || null,
+    querySelectorAll: (sel) => {{
+      if (sel === 'tr.comp-row') return compRows;
+      if (sel === 'tr.ncb-comp-row') return ncbRows;
+      if (sel === 'tr.eor-comp-row') return eorRows;
+      return [];
+    }}
+  }}
+}};
+
+vm.createContext(ctx);
+vm.runInContext({state_js}, ctx);
+vm.runInContext({filter_js}, ctx);
+
+function populateNonEmpty() {{
+  gridTilesByCode = {{
+    IL: [
+      makeTile('beta', 'adam smasher', 'B141', 'IL', 'Red', 'Unit', 1),
+      makeTile('retail', 'adam smasher', '141', 'IL', 'Red', 'Unit', 1)
+    ],
+    NR: [makeTile('ncb', 'chrome', '001', 'NR', 'Yellow', 'Gear', 1)],
+    EOR: [makeTile('eor', 'industrial', '004', 'EOR', 'Red', 'Program', 1, 'unstamped', '0')]
+  }};
+  compRows = [makeRow('comp-row', {{ name: 'adam smasher', num: '141', rarity: 'IL', color: 'Red', type: 'Unit', ownedB: '1', ownedR: '0', paired: '1', bPrice: '10', rPrice: '5', spreadPct: '100' }})];
+  ncbRows = [makeRow('ncb-comp-row', {{ name: 'chrome', num: '001', rarity: 'NR', color: 'Yellow', type: 'Gear', priced: '1', hasLow: '0', mktPrice: '5', lowPrice: '', c7dDlr: '0', c7dPct: '0', owned: '1' }})];
+  eorRows = [makeRow('eor-comp-row', {{ name: 'industrial', num: '004', rarity: 'EOR', eorVariant: 'unstamped', serialized: '0', color: 'Red', type: 'Program', priced: '1', hasLow: '0', mktPrice: '31.06', lowPrice: '', c7dDlr: '0', c7dPct: '0', owned: '1' }})];
+}}
+
+const views = [
+  ['wnc-beta', 'wnc', 'beta', 'charts', 'charts'],
+  ['wnc-retail', 'wnc', 'retail', 'charts', 'charts'],
+  ['wnc-comparison', 'wnc', 'comparison', 'charts', 'charts'],
+  ['ncb-charts', 'ncb', 'beta', 'charts', 'charts'],
+  ['ncb-table', 'ncb', 'beta', 'table', 'charts'],
+  ['eor-charts', 'eor', 'beta', 'charts', 'charts'],
+  ['eor-table', 'eor', 'beta', 'charts', 'table'],
+];
+
+const results = {{}};
+for (const [label, set, edition, ncbView, eorView] of views) {{
+  ctx.currentSet = set;
+  ctx.currentEdition = edition;
+  ctx.currentNcbView = ncbView;
+  ctx.currentEorView = eorView;
+
+  // Empty dataset with no active filters keeps empty-filter-state hidden
+  gridTilesByCode = {{}};
+  compRows = [];
+  ncbRows = [];
+  eorRows = [];
+  searchInputEl.value = '';
+  checkboxes['ownership'].forEach(b => {{ b.checked = false; }});
+  checkboxes['eor-serialized'].forEach(b => {{ b.checked = false; }});
+  ctx.applyFilters();
+  const emptyUnfilteredDisplay = emptyStateEl.style.display;
+  const emptyUnfilteredResetActive = resetBtnEl.classList.contains('is-active');
+
+  // Populated dataset + zero-match filter shows empty-filter-state
+  populateNonEmpty();
+  searchInputEl.value = 'zzznomatch';
+  ctx.applyFilters();
+  const noMatchDisplay = emptyStateEl.style.display;
+  const noMatchCount = countDisplayEl.textContent;
+  const noMatchResetActive = resetBtnEl.classList.contains('is-active');
+
+  // Reset clears filters, restores cards, and hides empty-filter-state
+  ctx.resetAllFilters();
+  const afterResetDisplay = emptyStateEl.style.display;
+  const afterResetCount = countDisplayEl.textContent;
+  const afterResetSearch = searchInputEl.value;
+  const afterResetActive = resetBtnEl.classList.contains('is-active');
+
+  results[label] = {{
+    emptyUnfilteredDisplay,
+    emptyUnfilteredResetActive,
+    noMatchDisplay,
+    noMatchCount,
+    noMatchResetActive,
+    afterResetDisplay,
+    afterResetCount,
+    afterResetSearch,
+    afterResetActive
+  }};
+}}
+
+// EOR-specific serialized checkbox counts as an active filter
+ctx.currentSet = 'eor';
+ctx.currentEorView = 'charts';
+populateNonEmpty();
+checkboxes['eor-serialized'][1].checked = true;
+ctx.applyFilters();
+const eorSerNoMatch = {{
+  display: emptyStateEl.style.display,
+  resetActive: resetBtnEl.classList.contains('is-active'),
+  count: countDisplayEl.textContent
+}};
+
+process.stdout.write(JSON.stringify({{ results, eorSerNoMatch }}));
+"""
+        proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        js_res = json.loads(proc.stdout)
+        for label, entry in js_res["results"].items():
+            with self.subTest(view=label):
+                self.assertEqual(entry["emptyUnfilteredDisplay"], "none")
+                self.assertFalse(entry["emptyUnfilteredResetActive"])
+                self.assertEqual(entry["noMatchDisplay"], "flex")
+                self.assertTrue(entry["noMatchCount"].startswith("Showing 0 of "))
+                self.assertTrue(entry["noMatchResetActive"])
+                self.assertEqual(entry["afterResetDisplay"], "none")
+                self.assertTrue(entry["afterResetCount"].startswith("Showing 1 of "))
+                self.assertEqual(entry["afterResetSearch"], "")
+                self.assertFalse(entry["afterResetActive"])
+        self.assertEqual(js_res["eorSerNoMatch"]["display"], "flex")
+        self.assertTrue(js_res["eorSerNoMatch"]["resetActive"])
+        self.assertTrue(js_res["eorSerNoMatch"]["count"].startswith("Showing 0 of "))
+
 
 if __name__ == "__main__":
     unittest.main()
