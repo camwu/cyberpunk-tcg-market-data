@@ -4721,12 +4721,16 @@ process.stdout.write(JSON.stringify({{ results, eorSerNoMatch }}));
             "    function syncTierHeaderStickyBounds("
             + _DASHBOARD_JS_BODY.split("    function syncTierHeaderStickyBounds(", 1)[1].split("    window.addEventListener(", 1)[0]
         )
+        init_filters_js = (
+            "    function initFilters("
+            + _DASHBOARD_JS_BODY.split("    function initFilters(", 1)[1].split("    document.querySelectorAll('.comp-table th.sortable')", 1)[0]
+        )
 
         state_js = json.dumps(_SET_STATE_JS)
         header_js = json.dumps(_HEADER_HYDRATION_JS)
         runtime_js = json.dumps(
             stats_and_cards_js + "\n" + persistence_js + "\n" + view_nav_js + "\n"
-            + tile_match_js + "\n" + promo_tbl_js + "\n" + sticky_js
+            + tile_match_js + "\n" + promo_tbl_js + "\n" + sticky_js + "\n" + init_filters_js
         )
         driver = f"""
 const vm = require('vm');
@@ -4911,6 +4915,7 @@ allCodes.forEach(code => {{
 }});
 Object.keys(statsBoxEls).forEach(k => {{ allEls[k] = statsBoxEls[k]; }});
 
+const rRootClasses = makeClassList([]);
 const rCtx = {{
   allowNcb: true, allowEor: true, setViewMeta: meta,
   snapshotTemplates: {{ beta: 'b', retail: 'r', ncb: 'n', eor: 'e' }},
@@ -4932,11 +4937,13 @@ const rCtx = {{
   sortCardTiles: () => {{}},
   syncComparisonOverview: () => {{}},
   syncStickyNavHeight: () => {{}},
+  setAnchor: () => {{}},
+  setLowMode: () => {{}},
   localStorage: {{ setItem: (k, v) => {{ storage[k] = v; }}, getItem: (k) => storage[k] || null }},
   window: {{ innerWidth: 1200 }},
   document: {{
     title: '',
-    documentElement: {{ classList: makeClassList([]), style: {{ setProperty: () => {{}} }} }},
+    documentElement: {{ classList: rRootClasses, style: {{ setProperty: () => {{}} }} }},
     getElementById: (id) => allEls[id] || null,
     querySelector: () => makeEl('sticky-nav'),
     querySelectorAll: (sel) => {{
@@ -5048,6 +5055,46 @@ const wncAfterExit = {{
   emptyDisplay: emptyEl.style.display,
 }};
 
+// Reload path: initFilters() restores saved cardsCollapsed: true and clears preload classes
+storage['wnc_iconics_filter_state'] = JSON.stringify({{
+  set: 'wnc',
+  edition: 'beta',
+  ncbView: 'charts',
+  eorView: 'charts',
+  anchor: 'acq',
+  lowMode: 'current',
+  cardsCollapsed: true,
+  filtersBySet: {{
+    wnc: {{ q: '', o: ['unowned'], r: ['IL', 'IO'], c: [], t: [], ser: [], s: 'num', b: 'all', statsOpen: {{ IL: false, IO: true }} }},
+    ncb: rCtx.defaultSetFilters(),
+    eor: rCtx.defaultSetFilters()
+  }}
+}});
+rCtx.currentCardsCollapsed = false;
+sectionEls.IL.classList.remove('is-cards-collapsed');
+sectionEls.IO.classList.remove('is-cards-collapsed');
+btnToggleCards.classList.remove('active');
+btnToggleCards.setAttribute('aria-pressed', 'false');
+chartLegendEl.style.display = 'flex';
+rRootClasses.add('preload-hydrating', 'preload-cards-collapsed', 'preload-header-pending', 'preload-count-pending');
+rCtx.initFilters();
+const reloadedSummary = {{
+  currentCardsCollapsed: rCtx.currentCardsCollapsed,
+  btnActive: btnToggleCards.classList.contains('active'),
+  btnPressed: btnToggleCards.getAttribute('aria-pressed'),
+  legendDisplay: chartLegendEl.style.display,
+  ilCollapsedClass: sectionEls.IL.classList.contains('is-cards-collapsed'),
+  ioCollapsedClass: sectionEls.IO.classList.contains('is-cards-collapsed'),
+  ilDisplay: sectionEls.IL.style.display,
+  ioDisplay: sectionEls.IO.style.display,
+  isDisplay: sectionEls.IS.style.display,
+  ilStatsTabDisabled: statsTabEls.IL.disabled,
+  ilStatsDisplay: statsBoxEls['stats-beta-IL'].style.display,
+  count: countEl.textContent,
+  emptyDisplay: emptyEl.style.display,
+  rootClasses: rRootClasses.toArray(),
+}};
+
 process.stdout.write(JSON.stringify({{
   freshCc: fresh.cardsCollapsed,
   truthyCc: truthyState.cardsCollapsed,
@@ -5055,7 +5102,7 @@ process.stdout.write(JSON.stringify({{
   switchedCc: switchedState.cardsCollapsed,
   statsToggledCc: statsToggledState.cardsCollapsed,
   hydChartCollapsed, hydChartExpanded, hydComp, hydNcbTable, hydEorTable,
-  wncSummaryOff, wncSummaryOn, ncbSummaryOn, eorZeroSections, afterResetInSummary, wncAfterExit
+  wncSummaryOff, wncSummaryOn, ncbSummaryOn, eorZeroSections, afterResetInSummary, wncAfterExit, reloadedSummary
 }}));
 """
         proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
@@ -5134,6 +5181,25 @@ process.stdout.write(JSON.stringify({{
         self.assertEqual(ex["legendDisplay"], "flex")
         self.assertEqual(ex["count"], "Showing 0 of 2 cards")
         self.assertEqual(ex["emptyDisplay"], "flex")
+
+        rl = res["reloadedSummary"]
+        self.assertTrue(rl["currentCardsCollapsed"])
+        self.assertTrue(rl["btnActive"])
+        self.assertEqual(rl["btnPressed"], "true")
+        self.assertEqual(rl["legendDisplay"], "none")
+        self.assertTrue(rl["ilCollapsedClass"])
+        self.assertTrue(rl["ioCollapsedClass"])
+        self.assertEqual(rl["ilDisplay"], "block")
+        self.assertEqual(rl["ioDisplay"], "block")
+        self.assertEqual(rl["isDisplay"], "none")
+        self.assertTrue(rl["ilStatsTabDisabled"])
+        self.assertEqual(rl["ilStatsDisplay"], "flex")
+        self.assertEqual(rl["count"], "Showing 2 of 2 sections")
+        self.assertEqual(rl["emptyDisplay"], "none")
+        self.assertNotIn("preload-cards-collapsed", rl["rootClasses"])
+        self.assertNotIn("preload-count-pending", rl["rootClasses"])
+        self.assertNotIn("preload-header-pending", rl["rootClasses"])
+        self.assertNotIn("preload-hydrating", rl["rootClasses"])
 
 
 if __name__ == "__main__":
