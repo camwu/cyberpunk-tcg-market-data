@@ -14,7 +14,12 @@ import sqlite3
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
-from tracker.constants import EOR_S1_GROUP
+from tracker.constants import (
+    EOR_S1_GROUP,
+    EOR_SEC_BASE,
+    EOR_SEC_STAMPED,
+    EOR_SEC_SERIALIZED,
+)
 from tracker.iconics_common import (
     ValidatedCollectionRow,
     compute_quantiles,
@@ -439,6 +444,7 @@ def load_collection_acquisitions(
     earliest_ncb_date: Optional[str] = EARLIEST_NCB_DATE,
     earliest_ncb_champ_date: Optional[str] = EARLIEST_NCB_CHAMP_DATE,
     earliest_eor_date: Optional[str] = EARLIEST_EOR_DATE,
+    eor_stamped_pnum_map: Optional[Dict[Tuple[str, str], str]] = None,
 ) -> Dict[Tuple[Any, ...], Dict[str, Any]]:
     """
     Loads card acquisition lots and baselines from card_metadata SQLite (when available)
@@ -546,6 +552,15 @@ def load_collection_acquisitions(
                             or db_clamped_baselines.get((exp, pn, fin, var_key, c_date))
                             or 0.0
                         )
+                        if lot_db_cost <= 0.0 and exp == EOR_S1_GROUP and var_key:
+                            resolved_pnum = (eor_stamped_pnum_map or {}).get((pn, var_key))
+                            if resolved_pnum is not None:
+                                lot_db_cost = (
+                                    db_lot_baselines.get((exp, resolved_pnum, fin, "", lot_date))
+                                    or db_lot_baselines.get((exp, resolved_pnum, fin, "", c_date))
+                                    or db_clamped_baselines.get((exp, resolved_pnum, fin, "", c_date))
+                                    or 0.0
+                                )
                         lot_entries.append((c_date, lot_qty, lot_db_cost, lot_date))
 
             dated_candidates = sorted(d for d, _ in clamped_lots)
@@ -887,7 +902,7 @@ def build_eor_trajectories(
         pnum = str(card.print_number)
         expansion_name = card.expansion
         stamp_variant = getattr(card, "variant", None)
-        section_code = getattr(card, "category", None) or "EOR"
+        section_code = getattr(card, "category", None) or EOR_SEC_BASE
         base_pnum = getattr(card, "base_print_number", None)
         is_serialized = bool(getattr(card, "is_serialized", False))
         eor_variant = getattr(card, "eor_variant", None) or "unstamped"
@@ -895,8 +910,7 @@ def build_eor_trajectories(
 
         direct_untagged_key: Tuple[Any, ...] = (expansion_name, pnum, valid_finish)
         lookup_acq = acquisitions
-        lookup_variant: Optional[str] = None
-        if section_code == "EOR-STAMPED" and stamp_variant:
+        if section_code == EOR_SEC_STAMPED and stamp_variant:
             candidates = [
                 acquisitions.get(direct_untagged_key),
                 acquisitions.get((expansion_name, pnum, valid_finish, stamp_variant)),
@@ -921,7 +935,7 @@ def build_eor_trajectories(
             dates=dates,
             price_by_date=price_by_date,
             acquisitions=lookup_acq,
-            variant=lookup_variant,
+            variant=None,
         )
         traj["isSerialized"] = is_serialized
         traj["eorVariant"] = eor_variant
@@ -4065,7 +4079,7 @@ def _render_eor_section(
     if eor_base_trajectories:
         sections.append(
             _render_promo_subsection(
-                code="EOR",
+                code=EOR_SEC_BASE,
                 title=f"Nova Rares ({len(eor_base_trajectories)})",
                 trajectories=eor_base_trajectories,
                 stats=eor_base_stats,
@@ -4077,7 +4091,7 @@ def _render_eor_section(
     if eor_stamped_trajectories:
         sections.append(
             _render_promo_subsection(
-                code="EOR-STAMPED",
+                code=EOR_SEC_STAMPED,
                 title=f"Nova Rares \u2013 Stamped ({len(eor_stamped_trajectories)})",
                 trajectories=eor_stamped_trajectories,
                 stats=eor_stamped_stats,
@@ -4089,7 +4103,7 @@ def _render_eor_section(
     if eor_serialized_trajectories:
         sections.append(
             _render_promo_subsection(
-                code="EOR-SERIALIZED",
+                code=EOR_SEC_SERIALIZED,
                 title=f"Nova Rares \u2013 Serialized ({len(eor_serialized_trajectories)})",
                 trajectories=eor_serialized_trajectories,
                 stats=eor_serialized_stats,
@@ -4274,11 +4288,11 @@ def _render_eor_table_view(
     """Renders the tabular view for Edgerunner Open Season 1 subsections."""
     subsections: List[Tuple[str, str, List[Dict[str, Any]]]] = []
     if eor_base_trajectories:
-        subsections.append(("EOR", f"Nova Rares ({len(eor_base_trajectories)})", eor_base_trajectories))
+        subsections.append((EOR_SEC_BASE, f"Nova Rares ({len(eor_base_trajectories)})", eor_base_trajectories))
     if eor_stamped_trajectories:
-        subsections.append(("EOR-STAMPED", f"Nova Rares \u2013 Stamped ({len(eor_stamped_trajectories)})", eor_stamped_trajectories))
+        subsections.append((EOR_SEC_STAMPED, f"Nova Rares \u2013 Stamped ({len(eor_stamped_trajectories)})", eor_stamped_trajectories))
     if eor_serialized_trajectories:
-        subsections.append(("EOR-SERIALIZED", f"Nova Rares \u2013 Serialized ({len(eor_serialized_trajectories)})", eor_serialized_trajectories))
+        subsections.append((EOR_SEC_SERIALIZED, f"Nova Rares \u2013 Serialized ({len(eor_serialized_trajectories)})", eor_serialized_trajectories))
     return _render_promo_table_view(
         subsections=subsections,
         view_id="view-eor-table",
@@ -4559,6 +4573,16 @@ def generate_html_dashboard(
     earliest_ncb_champ = ncb_champ_dates[0] if ncb_champ_dates else earliest_ncb_champ_date
     earliest_eor = eor_dates[0] if eor_dates else earliest_eor_date
 
+    eor_stamped_pnum_map: Dict[Tuple[str, str], str] = {}
+    for card in eor_cards or []:
+        if getattr(card, "category", None) == EOR_SEC_STAMPED and getattr(card, "variant", None):
+            stamp_var = str(card.variant)
+            stamped_pnum = str(card.print_number)
+            eor_stamped_pnum_map[(stamped_pnum, stamp_var)] = stamped_pnum
+            base_pnum = getattr(card, "base_print_number", None)
+            if base_pnum:
+                eor_stamped_pnum_map[(str(base_pnum), stamp_var)] = stamped_pnum
+
     acquisitions = load_collection_acquisitions(
         collection_path=collection_path,
         database_path=database_path,
@@ -4568,6 +4592,7 @@ def generate_html_dashboard(
         earliest_ncb_date=earliest_ncb,
         earliest_ncb_champ_date=earliest_ncb_champ,
         earliest_eor_date=earliest_eor,
+        eor_stamped_pnum_map=eor_stamped_pnum_map or None,
     )
 
     beta_trajectories = build_edition_trajectories(
@@ -4602,9 +4627,9 @@ def generate_html_dashboard(
         price_by_date=price_by_date,
         acquisitions=acquisitions,
     )
-    eor_base_trajectories = [t for t in eor_trajectories if t["rarity"] == "EOR"]
-    eor_stamped_trajectories = [t for t in eor_trajectories if t["rarity"] == "EOR-STAMPED"]
-    eor_serialized_trajectories = [t for t in eor_trajectories if t["rarity"] == "EOR-SERIALIZED"]
+    eor_base_trajectories = [t for t in eor_trajectories if t["rarity"] == EOR_SEC_BASE]
+    eor_stamped_trajectories = [t for t in eor_trajectories if t["rarity"] == EOR_SEC_STAMPED]
+    eor_serialized_trajectories = [t for t in eor_trajectories if t["rarity"] == EOR_SEC_SERIALIZED]
 
     chart_low_series_by_id: Dict[str, List[Optional[float]]] = {}
     for prefix, series in [
@@ -4705,9 +4730,9 @@ def generate_html_dashboard(
     eor_section_codes = [
         code
         for code, series in [
-            ("EOR", eor_base_trajectories),
-            ("EOR-STAMPED", eor_stamped_trajectories),
-            ("EOR-SERIALIZED", eor_serialized_trajectories),
+            (EOR_SEC_BASE, eor_base_trajectories),
+            (EOR_SEC_STAMPED, eor_stamped_trajectories),
+            (EOR_SEC_SERIALIZED, eor_serialized_trajectories),
         ]
         if series
     ]

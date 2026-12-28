@@ -19,6 +19,9 @@ from tracker.constants import (
     REPO_PRICES_DIR,
     REPO_DATA_DIR,
     EOR_S1_GROUP,
+    EOR_SEC_BASE,
+    EOR_SEC_STAMPED,
+    EOR_SEC_SERIALIZED,
 )
 from tracker.config import load_config
 from tracker.iconics_common import (
@@ -36,10 +39,6 @@ WNC_BT_BETA_GROUP = "Box Toppers - Beta"
 WNC_BT_RETAIL_GROUP = "Box Toppers - Retail"
 NCB_S1_GROUP = "Night City Brawl Season 1"
 NCB_BRAWL_CHAMP_VARIANT = "Brawl Champ"
-
-EOR_SEC_BASE = "EOR"
-EOR_SEC_STAMPED = "EOR-STAMPED"
-EOR_SEC_SERIALIZED = "EOR-SERIALIZED"
 
 _EOR_STAMP_SUFFIXES: Tuple[str, ...] = ("Open Regional", "Finalist", "Champion")
 _EOR_STAMPED_OVERRIDE_MAP: Dict[str, str] = {"055": "Champion"}
@@ -963,7 +962,7 @@ def load_eor_cards(
     historical_files = ctx.historical_files
     snapshot_cache = ctx.snapshot_cache
 
-    eor_raw_cards: List[Tuple[str, dict]] = []
+    eor_raw_cards: List[Tuple[str, dict, str, Optional[str], bool, str]] = []
     base_by_raw_name: Dict[str, List[Tuple[str, dict]]] = {}
     base_by_sanitized_name: Dict[str, List[Tuple[str, dict]]] = {}
 
@@ -980,9 +979,9 @@ def load_eor_cards(
             raise ValueError(
                 f"Unrecognized rarity '{raw_rarity}' in {EOR_S1_GROUP} for #{pnum} '{card_name}'"
             )
-        eor_raw_cards.append((pnum, c))
-        section_check, stamp_check, is_ser_check, _ = _classify_eor_card(pnum, raw_name)
-        if section_check == EOR_SEC_BASE and not stamp_check and not is_ser_check:
+        section, stamp_variant, is_serialized, eor_variant = _classify_eor_card(pnum, raw_name)
+        eor_raw_cards.append((pnum, c, section, stamp_variant, is_serialized, eor_variant))
+        if section == EOR_SEC_BASE:
             if raw_name:
                 base_by_raw_name.setdefault(raw_name.lower(), []).append((pnum, c))
             san_key = card_name.lower()
@@ -995,9 +994,8 @@ def load_eor_cards(
     eor_raw_cards.sort(key=lambda item: (int(item[0]) if item[0].isdigit() else 9999, item[0]))
 
     classified_entries: List[Tuple[str, dict, str, Optional[str], bool, str, Optional[str], Optional[dict]]] = []
-    for pnum, c in eor_raw_cards:
+    for pnum, c, section, stamp_variant, is_serialized, eor_variant in eor_raw_cards:
         raw_name = (c.get("name") or "").strip()
-        section, stamp_variant, is_serialized, eor_variant = _classify_eor_card(pnum, raw_name)
         base_pnum: Optional[str] = None
         base_c: Optional[dict] = None
         if section == EOR_SEC_STAMPED and stamp_variant:

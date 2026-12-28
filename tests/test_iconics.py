@@ -1577,12 +1577,7 @@ class TestSetTrackerExpansionAndState(unittest.TestCase):
         self.assertAlmostEqual(t002["changeAllPct"], 20.0)
 
     def _require_node(self) -> str:
-        node_bin = shutil.which("node")
-        if not node_bin:
-            if os.environ.get("REQUIRE_NODE"):
-                self.fail("node is required when REQUIRE_NODE is set")
-            self.skipTest("node not installed")
-        return node_bin
+        return _require_node(self)
 
     def test_pure_js_set_state_migration_isolation_and_full_descriptor(self):
         node_bin = self._require_node()
@@ -3677,6 +3672,15 @@ process.stdout.write(JSON.stringify({{ currentGeom, allGeom, allContiguous, hide
             self.assertIn("Unrecognized CardNexus tags", stderr_buf.getvalue())
 
 
+def _require_node(test_case: unittest.TestCase) -> str:
+    node_bin = shutil.which("node")
+    if not node_bin:
+        if os.environ.get("REQUIRE_NODE"):
+            test_case.fail("node is required when REQUIRE_NODE is set")
+        test_case.skipTest("node not installed")
+    return node_bin
+
+
 class TestEdgerunnerOpenSeason1(unittest.TestCase):
     def _build_eor_fixture(self, tmp_path: Path):
         catalog = {
@@ -3817,7 +3821,47 @@ class TestEdgerunnerOpenSeason1(unittest.TestCase):
         )
         return cards_file, prices_dir
 
-    def test_load_eor_cards_classification_inheritance_ownership_and_warnings(self):
+    def test_load_eor_cards_classification_and_metadata_inheritance(self):
+        from tracker.iconics import load_eor_cards
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            eor_cards = load_eor_cards(cards_path=cards_file, prices_dir=prices_dir, collection_path=None)
+            by_num = {c.print_number: c for c in eor_cards}
+
+            self.assertEqual(by_num["004"].category, "EOR")
+            self.assertFalse(by_num["004"].is_serialized)
+            self.assertEqual(by_num["004"].eor_variant, "unstamped")
+
+            self.assertEqual(by_num["008"].category, "EOR-STAMPED")
+            self.assertEqual(by_num["008"].variant, "Open Regional")
+            self.assertEqual(by_num["008"].eor_variant, "open_regional")
+            self.assertEqual(by_num["008"].base_print_number, "004")
+
+            self.assertEqual(by_num["020"].color, "Red")
+            self.assertEqual(by_num["020"].card_type, "Legend")
+            self.assertEqual(by_num["020"].valid_finish, "Foil")
+            self.assertEqual(by_num["024"].color, "Red")
+            self.assertEqual(by_num["024"].card_type, "Legend")
+            self.assertEqual(by_num["024"].valid_finish, "Foil")
+
+            self.assertEqual(by_num["028"].category, "EOR-SERIALIZED")
+            self.assertTrue(by_num["028"].is_serialized)
+            self.assertEqual(by_num["028"].eor_variant, "unstamped")
+            self.assertEqual(by_num["049"].category, "EOR-SERIALIZED")
+            self.assertTrue(by_num["049"].is_serialized)
+            self.assertEqual(by_num["049"].eor_variant, "reprint")
+            self.assertEqual(by_num["049"].valid_finish, "Foil")
+
+            self.assertEqual(by_num["055"].category, "EOR-STAMPED")
+            self.assertEqual(by_num["055"].variant, "Champion")
+            self.assertEqual(by_num["055"].eor_variant, "champion")
+            self.assertFalse(by_num["055"].is_serialized)
+            self.assertEqual(by_num["055"].card_type, "Gear")
+            self.assertIsNone(by_num["055"].color)
+
+    def test_load_eor_cards_ownership_paths_and_warnings(self):
         from tracker.iconics import load_eor_cards
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -3843,45 +3887,9 @@ class TestEdgerunnerOpenSeason1(unittest.TestCase):
                 )
             stderr_txt = stderr_buf.getvalue()
             by_num = {c.print_number: c for c in eor_cards}
-
-            self.assertEqual(by_num["004"].category, "EOR")
             self.assertEqual(by_num["004"].owned, 1)
-            self.assertFalse(by_num["004"].is_serialized)
-            self.assertEqual(by_num["004"].eor_variant, "unstamped")
-
-            self.assertEqual(by_num["008"].category, "EOR-STAMPED")
-            self.assertEqual(by_num["008"].variant, "Open Regional")
-            self.assertEqual(by_num["008"].eor_variant, "open_regional")
-            self.assertEqual(by_num["008"].base_print_number, "004")
             self.assertEqual(by_num["008"].owned, 3)
-
-            # Metadata inherited from base #012 for Finalist (#020) and Champion (#024)
-            self.assertEqual(by_num["020"].color, "Red")
-            self.assertEqual(by_num["020"].card_type, "Legend")
-            self.assertEqual(by_num["020"].valid_finish, "Foil")
-            self.assertEqual(by_num["024"].color, "Red")
-            self.assertEqual(by_num["024"].card_type, "Legend")
-            self.assertEqual(by_num["024"].valid_finish, "Foil")
-
-            # #028 and #049 are Serialized; #028 is unstamped promo, #049 is reprint
-            self.assertEqual(by_num["028"].category, "EOR-SERIALIZED")
-            self.assertTrue(by_num["028"].is_serialized)
-            self.assertEqual(by_num["028"].eor_variant, "unstamped")
-            self.assertEqual(by_num["049"].category, "EOR-SERIALIZED")
-            self.assertTrue(by_num["049"].is_serialized)
-            self.assertEqual(by_num["049"].eor_variant, "reprint")
-            self.assertEqual(by_num["049"].valid_finish, "Foil")
             self.assertEqual(by_num["049"].owned, 0)
-
-            # #055 has Champion stamp override and Gear null-only fallback
-            self.assertEqual(by_num["055"].category, "EOR-STAMPED")
-            self.assertEqual(by_num["055"].variant, "Champion")
-            self.assertEqual(by_num["055"].eor_variant, "champion")
-            self.assertFalse(by_num["055"].is_serialized)
-            self.assertEqual(by_num["055"].card_type, "Gear")
-            self.assertIsNone(by_num["055"].color)
-
-            # Unmatched stamp tag warning on #001 + finish mismatch warning on #049
             self.assertIn("#001 has stamp tag 'Open Regional'", stderr_txt)
             self.assertIn("#049 has finish 'Standard' but card is Foil-only", stderr_txt)
 
@@ -3906,9 +3914,195 @@ class TestEdgerunnerOpenSeason1(unittest.TestCase):
                 load_eor_cards(cards_path=cards_file, prices_dir=prices_dir, collection_path=None)
             self.assertIn("Unrecognized print number '099'", str(ctx.exception))
 
-    def test_eor_console_summary_html_dashboard_and_js_state(self):
-        from tracker.iconics_html import _SET_STATE_JS
+    def test_load_eor_cards_ambiguous_base_match_raises(self):
+        from tracker.iconics import load_eor_cards
 
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            catalog = json.loads(cards_file.read_text(encoding="utf-8"))
+            catalog["718541_dup"] = {
+                "productId": 918541,
+                "name": "Industrial Assembly",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "005",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Program",
+            }
+            cards_file.write_text(json.dumps(catalog), encoding="utf-8")
+            with self.assertRaises(ValueError) as ctx:
+                load_eor_cards(cards_path=cards_file, prices_dir=prices_dir, collection_path=None)
+            self.assertIn("Ambiguous base match", str(ctx.exception))
+
+    def test_build_eor_trajectories_merges_acquisitions_and_resolves_sqlite_baselines(self):
+        import sqlite3
+        from tracker.iconics import load_eor_cards
+        from tracker.iconics_html import (
+            EARLIEST_EOR_DATE,
+            _merge_acquisition_candidates,
+            build_eor_trajectories,
+            load_collection_acquisitions,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            db_path = tmp_path / "test_eor.db"
+            conn = sqlite3.connect(str(db_path))
+            conn.execute(
+                "CREATE TABLE card_metadata ("
+                "card_key TEXT PRIMARY KEY, expansion TEXT, print_number TEXT, "
+                "finish TEXT, variant TEXT, first_seen_date TEXT, baseline_market_price REAL)"
+            )
+            # Store unstamped #004 with a distinct baseline ($31.00) and stamped #008 with $850.00 (pre-cutoff date 2026-12-08 clamps to 2026-12-13)
+            conn.execute(
+                "INSERT INTO card_metadata VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("Edgerunner Open Season 1::004::Foil::2026-12-10", "Edgerunner Open Season 1", "004", "Foil", "", "2026-12-10", 31.0),
+            )
+            conn.execute(
+                "INSERT INTO card_metadata VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("Edgerunner Open Season 1::008::Foil::2026-12-08", "Edgerunner Open Season 1", "008", "Foil", "", "2026-12-08", 850.0),
+            )
+            conn.commit()
+            conn.close()
+
+            eor_stamped_pnum_map = {
+                ("004", "Open Regional"): "008",
+                ("008", "Open Regional"): "008",
+                ("055", "Champion"): "055",
+            }
+            col_csv = tmp_path / "eor_acq.csv"
+            col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Industrial Assembly,Edgerunner Open Season 1,004,Foil,1,"2026-12-10: 1","Open Regional"\n'
+                'Industrial Assembly (Open Regional),Edgerunner Open Season 1,008,Foil,1,"2026-12-10: 1","Open Regional"\n'
+                'Industrial Assembly (Open Regional),Edgerunner Open Season 1,008,Foil,1,"2026-12-10: 1",""\n'
+                'Industrial Assembly,Edgerunner Open Season 1,004,Foil,1,"2026-12-10: 1","Champion"\n',
+                encoding="utf-8",
+            )
+            acq_with_map = load_collection_acquisitions(
+                collection_path=str(col_csv),
+                database_path=str(db_path),
+                earliest_beta_date="2026-09-13",
+                earliest_retail_date="2026-10-30",
+                earliest_eor_date=EARLIEST_EOR_DATE,
+                eor_stamped_pnum_map=eor_stamped_pnum_map,
+            )
+            # All 3 #008 paths resolve to #008's clamped SQLite baseline ($850.00), never #004's ($31.00)
+            self.assertEqual(acq_with_map[("Edgerunner Open Season 1", "004", "Foil", "Open Regional")]["cost"], 850.0)
+            self.assertEqual(acq_with_map[("Edgerunner Open Season 1", "008", "Foil", "Open Regional")]["cost"], 850.0)
+            self.assertEqual(acq_with_map[("Edgerunner Open Season 1", "008", "Foil")]["cost"], 850.0)
+            # Unmatched stamp tag (#004 + Champion) never inherits unstamped #004's baseline
+            self.assertEqual(acq_with_map[("Edgerunner Open Season 1", "004", "Foil", "Champion")]["cost"], 0.0)
+
+            # Without eor_stamped_pnum_map, tagged #004 + Open Regional must NOT inherit #004's unstamped baseline
+            acq_no_map = load_collection_acquisitions(
+                collection_path=str(col_csv),
+                database_path=str(db_path),
+                earliest_beta_date="2026-09-13",
+                earliest_retail_date="2026-10-30",
+                earliest_eor_date=EARLIEST_EOR_DATE,
+                eor_stamped_pnum_map=None,
+            )
+            self.assertEqual(acq_no_map[("Edgerunner Open Season 1", "004", "Foil", "Open Regional")]["cost"], 0.0)
+
+            # Merge helper combines qty and weighted cost cleanly across candidates
+            merged = _merge_acquisition_candidates([
+                acq_with_map[("Edgerunner Open Season 1", "004", "Foil", "Open Regional")],
+                acq_with_map[("Edgerunner Open Season 1", "008", "Foil", "Open Regional")],
+                acq_with_map[("Edgerunner Open Season 1", "008", "Foil")],
+            ])
+            self.assertEqual(merged["qty"], 3)
+            self.assertEqual(merged["cost"], 850.0)
+
+            eor_cards = load_eor_cards(cards_path=cards_file, prices_dir=prices_dir, collection_path=str(col_csv))
+            # Verify trajectory builder uses the stored SQLite baseline ($850.00) when lot date >= first_priced_date
+            price_by_date = {
+                "2026-12-13": {"739591": {"Foil": {"marketPrice": 800.0}}},
+                "2026-12-27": {"739591": {"Foil": {"marketPrice": 900.0, "lowPrice": 849.99}}},
+            }
+            conn = sqlite3.connect(str(db_path))
+            conn.execute(
+                "INSERT INTO card_metadata VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("Edgerunner Open Season 1::008::Foil::2026-12-15", "Edgerunner Open Season 1", "008", "Foil", "", "2026-12-15", 850.0),
+            )
+            conn.commit()
+            conn.close()
+            post_csv = tmp_path / "eor_acq_post.csv"
+            post_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Industrial Assembly,Edgerunner Open Season 1,004,Foil,1,"2026-12-15: 1","Open Regional"\n',
+                encoding="utf-8",
+            )
+            acq_post = load_collection_acquisitions(
+                collection_path=str(post_csv),
+                database_path=str(db_path),
+                earliest_beta_date="2026-09-13",
+                earliest_retail_date="2026-10-30",
+                earliest_eor_date=EARLIEST_EOR_DATE,
+                eor_stamped_pnum_map=eor_stamped_pnum_map,
+            )
+            trajs = build_eor_trajectories(eor_cards, ["2026-12-13", "2026-12-27"], price_by_date, acq_post)
+            t008 = next(t for t in trajs if t["printNumber"] == "008")
+            self.assertTrue(t008["hasAcquisition"])
+            self.assertEqual(t008["acqCost"], 850.0)
+            self.assertEqual(t008["acqDate"], "2026-12-15")
+
+    def test_generate_html_dashboard_eor_earliest_date_cutoff_and_no_eor_catalog(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            col_csv = tmp_path / "col.csv"
+            col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Industrial Assembly,Edgerunner Open Season 1,004,Foil,1,"2026-12-10: 1",""\n',
+                encoding="utf-8",
+            )
+            out_with_eor = tmp_path / "with_eor.html"
+            with patch("tracker.iconics.REPO_ROOT", tmp_path):
+                rc, _ = run_iconics_comparison(
+                    output_path=str(out_with_eor),
+                    collection_path=str(col_csv),
+                    cards_path=cards_file,
+                    prices_dir=prices_dir,
+                    database_path="",
+                )
+            self.assertEqual(rc, 0)
+            html_eor = out_with_eor.read_text(encoding="utf-8")
+            # Pre-cutoff 2026-12-10 snapshot is excluded from EOR by EARLIEST_EOR_DATE (2026-12-13),
+            # while WNC beta/retail snapshots still include 2026-12-10.
+            self.assertIn('"eor": "1 market snapshots (2026-12-27 to 2026-12-27)"', html_eor)
+            self.assertIn('"beta": "2 market snapshots (2026-12-10 to 2026-12-27)"', html_eor)
+
+            # Minimal catalog without EOR cards omits EOR tab/sections and sets hasEor = false
+            catalog = json.loads(cards_file.read_text(encoding="utf-8"))
+            no_eor_catalog = {
+                k: v for k, v in catalog.items()
+                if k == "_groups" or v.get("groupName") != "Edgerunner Open Season 1"
+            }
+            no_eor_catalog["_groups"] = {
+                k: v for k, v in no_eor_catalog["_groups"].items() if k != "24883"
+            }
+            no_eor_cards_file = tmp_path / "cards_no_eor.json"
+            no_eor_cards_file.write_text(json.dumps(no_eor_catalog), encoding="utf-8")
+            out_no_eor = tmp_path / "no_eor.html"
+            with patch("tracker.iconics.REPO_ROOT", tmp_path):
+                rc2, _ = run_iconics_comparison(
+                    output_path=str(out_no_eor),
+                    collection_path=None,
+                    cards_path=no_eor_cards_file,
+                    prices_dir=prices_dir,
+                    database_path="",
+                )
+            self.assertEqual(rc2, 0)
+            html_no_eor = out_no_eor.read_text(encoding="utf-8")
+            self.assertIn("var hasEor = false;", html_no_eor)
+            self.assertNotIn('id="btn-set-eor"', html_no_eor)
+            self.assertNotIn('id="section-EOR"', html_no_eor)
+            self.assertNotIn('id="view-eor-table"', html_no_eor)
+
+    def test_eor_console_summary_and_html_low_price_display(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             cards_file, prices_dir = self._build_eor_fixture(tmp_path)
@@ -3943,70 +4137,210 @@ class TestEdgerunnerOpenSeason1(unittest.TestCase):
             self.assertIn('id="view-eor-table"', html_text)
             self.assertIn('id="ms-eor-variant"', html_text)
             self.assertIn('id="ms-eor-serialized"', html_text)
-            self.assertIn("2026-12-27 to 2026-12-27", html_text)
-            # Active lowPrice asks render even when marketPrice is None
             self.assertIn("Current TCG Low (excl. shipping): $849.99", html_text)
             self.assertIn('id="total-low-price-EOR-STAMPED">$849.99 (1/4)</td>', html_text)
             self.assertIn('id="total-low-price-EOR-SERIALIZED">$29999.99 (1/2)</td>', html_text)
 
-            node_bin = shutil.which("node")
-            if node_bin:
-                state_js = json.dumps(_SET_STATE_JS)
-                driver = f"""
+    def test_eor_js_state_and_filter_matching_under_node(self):
+        from tracker.iconics_html import _DASHBOARD_JS_BODY, _HEADER_HYDRATION_JS, _SET_STATE_JS
+
+        node_bin = _require_node(self)
+        tile_match_js = "    function tileMatchesFilters(" + _DASHBOARD_JS_BODY.split("    function tileMatchesFilters(", 1)[1].split("    function sortCardTiles(", 1)[0]
+        promo_tbl_js = "    function _applyPromoTableFilters(" + _DASHBOARD_JS_BODY.split("    function _applyPromoTableFilters(", 1)[1].split("    function applyFilters(", 1)[0]
+        compare_col_js = "    function parseNum(" + _DASHBOARD_JS_BODY.split("    function parseNum(", 1)[1].split("    function fmtCurrency(", 1)[0]
+        compare_col_js += "\n    function compareTableRowsByCol(" + _DASHBOARD_JS_BODY.split("    function compareTableRowsByCol(", 1)[1].split("    function initFilters(", 1)[0]
+
+        state_js = json.dumps(_SET_STATE_JS)
+        header_js = json.dumps(_HEADER_HYDRATION_JS)
+        filter_js = json.dumps(tile_match_js + "\n" + promo_tbl_js + "\n" + compare_col_js)
+        driver = f"""
 const vm = require('vm');
-const ctx = {{}};
-vm.createContext(ctx);
-vm.runInContext({state_js}, ctx);
+
+function makeClassList(initial) {{
+  const set = new Set(initial || []);
+  return {{
+    add: (...cls) => cls.forEach(c => set.add(c)),
+    remove: (...cls) => cls.forEach(c => set.delete(c)),
+    toggle: (c, force) => {{
+      const next = force === undefined ? !set.has(c) : Boolean(force);
+      if (next) set.add(c); else set.delete(c);
+      return next;
+    }},
+    contains: (c) => set.has(c)
+  }};
+}}
+function makeEl(id, extra) {{
+  return Object.assign({{
+    id, textContent: '', value: '', placeholder: '', style: {{}},
+    classList: makeClassList([]), previousElementSibling: null, nextElementSibling: null,
+    offsetHeight: 120, getBoundingClientRect: () => ({{ top: 10 }}),
+    querySelector: () => null, querySelectorAll: () => []
+  }}, extra || {{}});
+}}
+
+// 1. State transitions and view descriptors
+const stateCtx = {{}};
+vm.createContext(stateCtx);
+vm.runInContext({state_js}, stateCtx);
 const meta = {{
-  totalCardCount: 1,
-  wncRetailCardCount: 1,
-  ncbCardCount: 0,
-  ncbChampCardCount: 0,
-  eorBaseCardCount: 11,
-  eorStampedCardCount: 17,
-  eorSerializedCardCount: 11,
-  eorRangeLabel: '001 \\u2192 055'
+  totalCardCount: 1, wncRetailCardCount: 1, ncbCardCount: 0, ncbChampCardCount: 0,
+  eorBaseCardCount: 11, eorStampedCardCount: 17, eorSerializedCardCount: 11, eorRangeLabel: '001 \\u2192 055'
 }};
-const s0 = ctx.normalizeSavedFilterState({{
-  set: 'eor',
-  edition: 'beta',
-  ncbView: 'charts',
-  eorView: 'table',
-  anchor: 'acq',
-  lowMode: 'current',
+const s0 = stateCtx.normalizeSavedFilterState({{
+  set: 'eor', edition: 'beta', ncbView: 'charts', eorView: 'table', anchor: 'acq', lowMode: 'current',
   filtersBySet: {{
-    wnc: ctx.defaultSetFilters(),
-    ncb: ctx.defaultSetFilters(),
+    wnc: stateCtx.defaultSetFilters(),
+    ncb: stateCtx.defaultSetFilters(),
     eor: {{ q: 'Muamar', o: [], r: ['open_regional'], c: [], t: [], ser: ['0'], s: 'num', b: 'all', statsOpen: {{ 'EOR-STAMPED': false }} }}
   }}
 }}, true, true);
-const clampedNoEor = ctx.normalizeSavedFilterState(s0, true, false);
-const backToWnc = ctx.switchSetFilterState(s0, 'wnc', s0.filtersBySet.eor, true, true);
-const toggled = ctx.applySetTierStatsToggle(s0, 'eor', 'EOR', false, true, true);
-const descCharts = ctx.computeSetViewState('eor', 'beta', meta, 'charts', 'charts');
-const descTable = ctx.computeSetViewState('eor', 'beta', meta, 'charts', 'table');
-process.stdout.write(JSON.stringify({{ s0, clampedNoEor, backToWnc, toggled, descCharts, descTable }}));
+const clampedNoEor = stateCtx.normalizeSavedFilterState(s0, true, false);
+const backToWnc = stateCtx.switchSetFilterState(s0, 'wnc', s0.filtersBySet.eor, true, true);
+const toggled = stateCtx.applySetTierStatsToggle(s0, 'eor', 'EOR', false, true, true);
+const descCharts = stateCtx.computeSetViewState('eor', 'beta', meta, 'charts', 'charts');
+const descTable = stateCtx.computeSetViewState('eor', 'beta', meta, 'charts', 'table');
+
+// 2. _HEADER_HYDRATION_JS EOR hydration
+const checkboxes = {{
+  color: [], type: [], rarity: [], variant: [], ownership: [],
+  'eor-variant': [{{ value: 'open_regional', checked: false }}, {{ value: 'champion', checked: false }}],
+  'eor-serialized': [{{ value: '0', checked: false }}, {{ value: '1', checked: false }}],
+}};
+const els = {{
+  'dashboard-title': makeEl('dashboard-title'),
+  'btn-set-wnc': makeEl('btn-set-wnc'), 'btn-set-ncb': makeEl('btn-set-ncb'), 'btn-set-eor': makeEl('btn-set-eor'),
+  'btn-eor-charts': makeEl('btn-eor-charts'), 'btn-eor-table': makeEl('btn-eor-table'),
+  'eor-view-toggle': makeEl('eor-view-toggle'), 'ms-eor-variant': makeEl('ms-eor-variant'), 'ms-eor-serialized': makeEl('ms-eor-serialized'),
+  'badge-eor-variant': makeEl('badge-eor-variant'), 'badge-eor-serialized': makeEl('badge-eor-serialized'),
+  'search-input': makeEl('search-input'), 'sort-select': makeEl('sort-select'), 'meta-snapshots': makeEl('meta-snapshots'),
+  'chart-legend': makeEl('chart-legend'), 'btn-reset-filters': makeEl('btn-reset-filters'), 'count-display': makeEl('count-display'),
+  'low-price-select': makeEl('low-price-select'),
+}};
+Object.keys(checkboxes).forEach(cat => {{
+  els[`menu-${{cat}}`] = makeEl(`menu-${{cat}}`, {{
+    querySelectorAll: (sel) => sel.includes(':checked') ? checkboxes[cat].filter(b => b.checked) : checkboxes[cat]
+  }});
+}});
+const hydCtx = {{
+  hasNcb: true, hasEor: true, setViewMeta: meta,
+  snapshotTemplates: {{ beta: 'b', retail: 'r', ncb: 'n', eor: 'e' }},
+  document: {{
+    title: '',
+    documentElement: {{ classList: makeClassList(['preload-hydrating', 'preload-header-pending', 'preload-count-pending']), style: {{ setProperty: () => {{}} }} }},
+    getElementById: (id) => els[id] || null,
+    querySelector: () => makeEl('sticky-nav'),
+    querySelectorAll: () => []
+  }}
+}};
+vm.createContext(hydCtx);
+vm.runInContext({state_js}, hydCtx);
+hydCtx.initialFilterState = s0;
+vm.runInContext({header_js} + "\\nhydrateHeaderControls();", hydCtx);
+const hydrationOut = {{
+  eorActive: els['btn-set-eor'].classList.contains('active'),
+  eorTableActive: els['btn-eor-table'].classList.contains('active'),
+  eorViewToggleDisplay: els['eor-view-toggle'].style.display,
+  eorVarChecked: checkboxes['eor-variant'].filter(b => b.checked).map(b => b.value),
+  eorSerChecked: checkboxes['eor-serialized'].filter(b => b.checked).map(b => b.value),
+  eorVarBadge: els['badge-eor-variant'].textContent,
+  eorSerBadge: els['badge-eor-serialized'].textContent,
+}};
+
+// 3. tileMatchesFilters() and _applyPromoTableFilters() matching dataset.eorVariant + dataset.serialized
+const tiles = [
+  {{ id: '004', dataset: {{ name: 'industrial', num: '004', rarity: 'EOR', eorVariant: 'unstamped', serialized: '0', color: 'Red', type: 'Program', ownedQty: '1' }} }},
+  {{ id: '008', dataset: {{ name: 'industrial (open regional)', num: '008', rarity: 'EOR-STAMPED', eorVariant: 'open_regional', serialized: '0', color: 'Red', type: 'Program', ownedQty: '1' }} }},
+  {{ id: '028', dataset: {{ name: 'lucyna', num: '028', rarity: 'EOR-SERIALIZED', eorVariant: 'unstamped', serialized: '1', color: 'Blue', type: 'Legend', ownedQty: '0' }} }},
+  {{ id: '049', dataset: {{ name: 'evelyn', num: '049', rarity: 'EOR-SERIALIZED', eorVariant: 'reprint', serialized: '1', color: 'Blue', type: 'Legend', ownedQty: '0' }} }},
+];
+const tblEls = {{
+  'eor-sub-EOR': makeEl('eor-sub-EOR'), 'eor-sub-EOR-STAMPED': makeEl('eor-sub-EOR-STAMPED'), 'eor-sub-EOR-SERIALIZED': makeEl('eor-sub-EOR-SERIALIZED'),
+  'total-label-EOR-STAMPED': makeEl('total-label-EOR-STAMPED'), 'total-mkt-price-EOR-STAMPED': makeEl('total-mkt-price-EOR-STAMPED'),
+  'total-low-price-EOR-STAMPED': makeEl('total-low-price-EOR-STAMPED'), 'total-c7d-dlr-EOR-STAMPED': makeEl('total-c7d-dlr-EOR-STAMPED'),
+  'total-c7d-pct-EOR-STAMPED': makeEl('total-c7d-pct-EOR-STAMPED'), 'total-owned-EOR-STAMPED': makeEl('total-owned-EOR-STAMPED'),
+  'total-label-EOR-SERIALIZED': makeEl('total-label-EOR-SERIALIZED'), 'total-mkt-price-EOR-SERIALIZED': makeEl('total-mkt-price-EOR-SERIALIZED'),
+  'total-low-price-EOR-SERIALIZED': makeEl('total-low-price-EOR-SERIALIZED'), 'total-c7d-dlr-EOR-SERIALIZED': makeEl('total-c7d-dlr-EOR-SERIALIZED'),
+  'total-c7d-pct-EOR-SERIALIZED': makeEl('total-c7d-pct-EOR-SERIALIZED'), 'total-owned-EOR-SERIALIZED': makeEl('total-owned-EOR-SERIALIZED'),
+}};
+const rows = tiles.map(t => ({{
+  style: {{}},
+  dataset: {{
+    name: t.dataset.name, num: t.dataset.num, rarity: t.dataset.rarity,
+    eorVariant: t.dataset.eorVariant, serialized: t.dataset.serialized,
+    color: t.dataset.color, type: t.dataset.type,
+    priced: t.id === '004' ? '1' : '0', hasLow: (t.id === '008' || t.id === '028') ? '1' : '0',
+    mktPrice: t.id === '004' ? '31.06' : '', lowPrice: t.id === '008' ? '849.99' : (t.id === '028' ? '29999.99' : ''),
+    c7dDlr: '0', c7dPct: '0', owned: t.dataset.ownedQty
+  }}
+}}));
+const filtCtx = {{
+  currentSet: 'eor',
+  document: {{
+    getElementById: (id) => tblEls[id] || null,
+    querySelectorAll: (sel) => sel === 'tr.eor-comp-row' ? rows : []
+  }}
+}};
+vm.createContext(filtCtx);
+vm.runInContext({filter_js}, filtCtx);
+const tileOpenReg = tiles.filter(t => filtCtx.tileMatchesFilters(t, '', ['open_regional'], [], [], [], [])).map(t => t.id);
+const tileSer1 = tiles.filter(t => filtCtx.tileMatchesFilters(t, '', [], [], [], [], ['1'])).map(t => t.id);
+const tileSer0Unstamped = tiles.filter(t => filtCtx.tileMatchesFilters(t, '', ['unstamped'], [], [], [], ['0'])).map(t => t.id);
+const tileIgnoreRarityCode = tiles.filter(t => filtCtx.tileMatchesFilters(t, '', ['EOR'], [], [], [], [])).map(t => t.id);
+const tblSerCount = filtCtx._applyPromoTableFilters(['EOR', 'EOR-STAMPED', 'EOR-SERIALIZED'], 'tr.eor-comp-row', 'eor-sub', '', [], [], [], [], ['1'], 'num-asc', true);
+const tblSerVisible = rows.filter(r => r.style.display === '').map(r => r.dataset.num);
+const tblSerLowTotal = tblEls['total-low-price-EOR-SERIALIZED'].textContent;
+const tblOpenRegCount = filtCtx._applyPromoTableFilters(['EOR', 'EOR-STAMPED', 'EOR-SERIALIZED'], 'tr.eor-comp-row', 'eor-sub', '', ['open_regional'], [], [], [], [], 'num-asc', true);
+const tblOpenRegVisible = rows.filter(r => r.style.display === '').map(r => r.dataset.num);
+const tblOpenRegLowTotal = tblEls['total-low-price-EOR-STAMPED'].textContent;
+
+process.stdout.write(JSON.stringify({{
+  s0, clampedNoEor, backToWnc, toggled, descCharts, descTable, hydrationOut,
+  tileOpenReg, tileSer1, tileSer0Unstamped, tileIgnoreRarityCode,
+  tblSerCount, tblSerVisible, tblSerLowTotal, tblOpenRegCount, tblOpenRegVisible, tblOpenRegLowTotal
+}}));
 """
-                proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
-                self.assertEqual(proc.returncode, 0, msg=proc.stderr)
-                js_res = json.loads(proc.stdout)
-                self.assertEqual(js_res["s0"]["set"], "eor")
-                self.assertEqual(js_res["s0"]["eorView"], "table")
-                self.assertEqual(js_res["s0"]["filtersBySet"]["eor"]["r"], ["open_regional"])
-                self.assertEqual(js_res["s0"]["filtersBySet"]["eor"]["ser"], ["0"])
-                self.assertEqual(js_res["clampedNoEor"]["set"], "wnc")
-                self.assertEqual(js_res["backToWnc"]["set"], "wnc")
-                self.assertEqual(js_res["backToWnc"]["filtersBySet"]["eor"]["r"], ["open_regional"])
-                self.assertEqual(js_res["toggled"]["filtersBySet"]["eor"]["statsOpen"], {"EOR-STAMPED": False, "EOR": False})
-                self.assertTrue(js_res["descCharts"]["showSectionEOR"])
-                self.assertTrue(js_res["descCharts"]["showSectionEORStamped"])
-                self.assertTrue(js_res["descCharts"]["showSectionEORSerialized"])
-                self.assertTrue(js_res["descCharts"]["showMsEorVariant"])
-                self.assertTrue(js_res["descCharts"]["showMsEorSerialized"])
-                self.assertTrue(js_res["descCharts"]["showLegendTypeItem"])
-                self.assertEqual(js_res["descCharts"]["countDenominator"], 39)
-                self.assertTrue(js_res["descTable"]["showEorTableView"])
-                self.assertFalse(js_res["descTable"]["showSectionEOR"])
+        proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        js_res = json.loads(proc.stdout)
+        self.assertEqual(js_res["s0"]["set"], "eor")
+        self.assertEqual(js_res["s0"]["eorView"], "table")
+        self.assertEqual(js_res["s0"]["filtersBySet"]["eor"]["r"], ["open_regional"])
+        self.assertEqual(js_res["s0"]["filtersBySet"]["eor"]["ser"], ["0"])
+        self.assertEqual(js_res["clampedNoEor"]["set"], "wnc")
+        self.assertEqual(js_res["backToWnc"]["set"], "wnc")
+        self.assertEqual(js_res["backToWnc"]["filtersBySet"]["eor"]["r"], ["open_regional"])
+        self.assertEqual(js_res["toggled"]["filtersBySet"]["eor"]["statsOpen"], {"EOR-STAMPED": False, "EOR": False})
+        self.assertTrue(js_res["descCharts"]["showSectionEOR"])
+        self.assertTrue(js_res["descCharts"]["showSectionEORStamped"])
+        self.assertTrue(js_res["descCharts"]["showSectionEORSerialized"])
+        self.assertTrue(js_res["descCharts"]["showMsEorVariant"])
+        self.assertTrue(js_res["descCharts"]["showMsEorSerialized"])
+        self.assertTrue(js_res["descCharts"]["showLegendTypeItem"])
+        self.assertEqual(js_res["descCharts"]["countDenominator"], 39)
+        self.assertTrue(js_res["descTable"]["showEorTableView"])
+        self.assertFalse(js_res["descTable"]["showSectionEOR"])
+
+        # Hydration assertions
+        hyd = js_res["hydrationOut"]
+        self.assertTrue(hyd["eorActive"])
+        self.assertTrue(hyd["eorTableActive"])
+        self.assertEqual(hyd["eorViewToggleDisplay"], "inline-flex")
+        self.assertEqual(hyd["eorVarChecked"], ["open_regional"])
+        self.assertEqual(hyd["eorSerChecked"], ["0"])
+        self.assertEqual(str(hyd["eorVarBadge"]), "1")
+        self.assertEqual(str(hyd["eorSerBadge"]), "1")
+
+        # Filter matching assertions
+        self.assertEqual(js_res["tileOpenReg"], ["008"])
+        self.assertEqual(js_res["tileSer1"], ["028", "049"])
+        self.assertEqual(js_res["tileSer0Unstamped"], ["004"])
+        self.assertEqual(js_res["tileIgnoreRarityCode"], [])
+        self.assertEqual(js_res["tblSerCount"], 2)
+        self.assertEqual(js_res["tblSerVisible"], ["028", "049"])
+        self.assertEqual(js_res["tblSerLowTotal"], "$29999.99 (1/2)")
+        self.assertEqual(js_res["tblOpenRegCount"], 1)
+        self.assertEqual(js_res["tblOpenRegVisible"], ["008"])
+        self.assertEqual(js_res["tblOpenRegLowTotal"], "$849.99")
 
 
 if __name__ == "__main__":

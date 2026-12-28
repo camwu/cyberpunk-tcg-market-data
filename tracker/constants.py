@@ -9,6 +9,9 @@ REPO_CARDS_FILE: Path = REPO_ROOT / "cards.json"
 REPO_DATA_DIR: Path = REPO_ROOT / "data"
 
 EOR_S1_GROUP: str = "Edgerunner Open Season 1"
+EOR_SEC_BASE: str = "EOR"
+EOR_SEC_STAMPED: str = "EOR-STAMPED"
+EOR_SEC_SERIALIZED: str = "EOR-SERIALIZED"
 
 USER_AGENT: str = "CyberpunkTCGMarketTracker/1.0"
 

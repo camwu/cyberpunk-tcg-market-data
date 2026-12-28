@@ -15,6 +15,10 @@ from tracker.constants import (
     STAMP_VARIANTS,
     STAMP_VARIANT_EXPANSION_OVERRIDES,
     EXPANSION_ALIASES,
+    EOR_S1_GROUP,
+    EOR_SEC_BASE,
+    EOR_SEC_STAMPED,
+    EOR_SEC_SERIALIZED,
     normalize_rarity,
     normalize_stamp_variant,
     resolve_expansion_alias,
@@ -24,6 +28,8 @@ import tracker.config
 import tracker.sync
 import tracker.valuation
 import tracker.cardnexus
+import tracker.iconics
+import tracker.iconics_html
 
 
 class TestConstants(unittest.TestCase):
@@ -59,6 +65,19 @@ class TestConstants(unittest.TestCase):
         self.assertIs(tracker.cardnexus.USER_AGENT, USER_AGENT)
         self.assertIs(tracker.cardnexus.CACHE_TTL_24H_SECONDS, CACHE_TTL_24H_SECONDS)
         self.assertIs(tracker.cardnexus.REPO_DATA_DIR, REPO_DATA_DIR)
+
+        self.assertEqual(EOR_S1_GROUP, "Edgerunner Open Season 1")
+        self.assertEqual(EOR_SEC_BASE, "EOR")
+        self.assertEqual(EOR_SEC_STAMPED, "EOR-STAMPED")
+        self.assertEqual(EOR_SEC_SERIALIZED, "EOR-SERIALIZED")
+        self.assertIs(tracker.iconics.EOR_S1_GROUP, EOR_S1_GROUP)
+        self.assertIs(tracker.iconics.EOR_SEC_BASE, EOR_SEC_BASE)
+        self.assertIs(tracker.iconics.EOR_SEC_STAMPED, EOR_SEC_STAMPED)
+        self.assertIs(tracker.iconics.EOR_SEC_SERIALIZED, EOR_SEC_SERIALIZED)
+        self.assertIs(tracker.iconics_html.EOR_S1_GROUP, EOR_S1_GROUP)
+        self.assertIs(tracker.iconics_html.EOR_SEC_BASE, EOR_SEC_BASE)
+        self.assertIs(tracker.iconics_html.EOR_SEC_STAMPED, EOR_SEC_STAMPED)
+        self.assertIs(tracker.iconics_html.EOR_SEC_SERIALIZED, EOR_SEC_SERIALIZED)
 
     def test_canonical_rarities_and_normalization(self):
         self.assertEqual(
