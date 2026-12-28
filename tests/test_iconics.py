@@ -4387,11 +4387,16 @@ process.stdout.write(JSON.stringify({{
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            col_csv = tmp_path / "col.csv"
+            col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n",
+                encoding="utf-8",
+            )
             out_html = tmp_path / "dashboard.html"
             with patch("tracker.iconics.REPO_ROOT", tmp_path):
                 rc, _ = run_iconics_comparison(
                     output_path=str(out_html),
-                    collection_path="",
+                    collection_path=str(col_csv),
                     cards_path=cards_file,
                     prices_dir=prices_dir,
                     database_path="",
