@@ -15,6 +15,11 @@ from tracker.constants import (
     STAMP_VARIANTS,
     STAMP_VARIANT_EXPANSION_OVERRIDES,
     EXPANSION_ALIASES,
+    EOR_S1_GROUP,
+    EOR_SEC_BASE,
+    EOR_SEC_STAMPED,
+    EOR_SEC_SERIALIZED,
+    EOR_STAMPED_OVERRIDE_MAP,
     normalize_rarity,
     normalize_stamp_variant,
     resolve_expansion_alias,
@@ -24,6 +29,8 @@ import tracker.config
 import tracker.sync
 import tracker.valuation
 import tracker.cardnexus
+import tracker.iconics
+import tracker.iconics_html
 
 
 class TestConstants(unittest.TestCase):
@@ -59,6 +66,23 @@ class TestConstants(unittest.TestCase):
         self.assertIs(tracker.cardnexus.USER_AGENT, USER_AGENT)
         self.assertIs(tracker.cardnexus.CACHE_TTL_24H_SECONDS, CACHE_TTL_24H_SECONDS)
         self.assertIs(tracker.cardnexus.REPO_DATA_DIR, REPO_DATA_DIR)
+
+        self.assertEqual(EOR_S1_GROUP, "Edgerunner Open Season 1")
+        self.assertEqual(EOR_SEC_BASE, "EOR")
+        self.assertEqual(EOR_SEC_STAMPED, "EOR-STAMPED")
+        self.assertEqual(EOR_SEC_SERIALIZED, "EOR-SERIALIZED")
+        self.assertEqual(EOR_STAMPED_OVERRIDE_MAP, {"055": "Champion"})
+        self.assertIs(tracker.valuation.EOR_S1_GROUP, EOR_S1_GROUP)
+        self.assertIs(tracker.valuation.EOR_STAMPED_OVERRIDE_MAP, EOR_STAMPED_OVERRIDE_MAP)
+        self.assertIs(tracker.iconics.EOR_S1_GROUP, EOR_S1_GROUP)
+        self.assertIs(tracker.iconics.EOR_STAMPED_OVERRIDE_MAP, EOR_STAMPED_OVERRIDE_MAP)
+        self.assertIs(tracker.iconics.EOR_SEC_BASE, EOR_SEC_BASE)
+        self.assertIs(tracker.iconics.EOR_SEC_STAMPED, EOR_SEC_STAMPED)
+        self.assertIs(tracker.iconics.EOR_SEC_SERIALIZED, EOR_SEC_SERIALIZED)
+        self.assertIs(tracker.iconics_html.EOR_S1_GROUP, EOR_S1_GROUP)
+        self.assertIs(tracker.iconics_html.EOR_SEC_BASE, EOR_SEC_BASE)
+        self.assertIs(tracker.iconics_html.EOR_SEC_STAMPED, EOR_SEC_STAMPED)
+        self.assertIs(tracker.iconics_html.EOR_SEC_SERIALIZED, EOR_SEC_SERIALIZED)
 
     def test_canonical_rarities_and_normalization(self):
         self.assertEqual(
@@ -111,12 +135,18 @@ class TestConstants(unittest.TestCase):
         self.assertEqual(normalize_rarity("Sealed"), "Sealed")
 
     def test_stamp_variants_and_expansion_aliases(self):
-        self.assertEqual(STAMP_VARIANTS, ("Brawl Champ", "Showdown Champ", "Top 4", "Judge"))
+        self.assertEqual(
+            STAMP_VARIANTS,
+            ("Brawl Champ", "Showdown Champ", "Top 4", "Judge", "Open Regional", "Finalist", "Champion"),
+        )
         self.assertEqual(normalize_stamp_variant("Brawl Champ"), "Brawl Champ")
         self.assertEqual(normalize_stamp_variant("  brawl champ "), "Brawl Champ")
         self.assertEqual(normalize_stamp_variant("SHOWDOWN CHAMP"), "Showdown Champ")
         self.assertEqual(normalize_stamp_variant("top 4"), "Top 4")
         self.assertEqual(normalize_stamp_variant("  jUdGe "), "Judge")
+        self.assertEqual(normalize_stamp_variant("open regional"), "Open Regional")
+        self.assertEqual(normalize_stamp_variant("  FiNaLiSt "), "Finalist")
+        self.assertEqual(normalize_stamp_variant("CHAMPION"), "Champion")
         # Casual notes or typos return None
         self.assertIsNone(normalize_stamp_variant("one non-foil"))
         self.assertIsNone(normalize_stamp_variant("Brawl Chmap"))

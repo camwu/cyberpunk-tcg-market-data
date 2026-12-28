@@ -14,6 +14,12 @@ import sqlite3
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
+from tracker.constants import (
+    EOR_S1_GROUP,
+    EOR_SEC_BASE,
+    EOR_SEC_STAMPED,
+    EOR_SEC_SERIALIZED,
+)
 from tracker.iconics_common import (
     ValidatedCollectionRow,
     compute_quantiles,
@@ -26,6 +32,7 @@ EARLIEST_BETA_DATE = "2026-09-13"
 EARLIEST_RETAIL_DATE = "2026-10-30"
 EARLIEST_NCB_DATE = "2026-11-06"
 EARLIEST_NCB_CHAMP_DATE = "2026-11-17"
+EARLIEST_EOR_DATE = "2026-12-13"
 WNC_BETA_GROUP_NAME = "Welcome to Night City - Beta"
 WNC_RETAIL_GROUP_NAME = "Welcome to Night City - Retail"
 WNC_BT_BETA_GROUP_NAME = "Box Toppers - Beta"
@@ -34,7 +41,7 @@ NCB_S1_GROUP_NAME = "Night City Brawl Season 1"
 
 # Pure JS state, migration, and view-descriptor helpers embedded verbatim in <head> and tested under Node vm.
 _SET_STATE_JS = r"""    function defaultSetFilters() {
-      return { q: '', o: [], r: [], c: [], t: [], s: 'num', b: 'all', statsOpen: {} };
+      return { q: '', o: [], r: [], c: [], t: [], ser: [], s: 'num', b: 'all', statsOpen: {} };
     }
 
     function _cloneStrArray(val) {
@@ -75,46 +82,59 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
       var r = _cloneStrArray(src.r !== undefined ? src.r : src.rarity);
       var c = _cloneStrArray(src.c !== undefined ? src.c : src.color);
       var t = _cloneStrArray(src.t !== undefined ? src.t : src.type);
+      var ser = _cloneStrArray(src.ser !== undefined ? src.ser : src.serialized);
       var rawSort = typeof src.s === 'string' ? src.s : (typeof src.sort === 'string' ? src.sort : 'num');
       var s = rawSort || 'num';
       var b = typeof src.b === 'string' && src.b ? src.b : 'all';
       var statsOpen = _normalizeStatsOpenMap(src.statsOpen);
-      return { q: q, o: o, r: r, c: c, t: t, s: s, b: b, statsOpen: statsOpen };
+      return { q: q, o: o, r: r, c: c, t: t, ser: ser, s: s, b: b, statsOpen: statsOpen };
     }
 
     function _normalizeLowMode(raw) {
       return (raw === 'all' || raw === 'hide' || raw === 'current') ? raw : 'current';
     }
 
-    function normalizeSavedFilterState(saved, hasNcb) {
+    function _resolveAllowedSet(rawSet, allowNcb, allowEor) {
+      if (allowNcb && rawSet === 'ncb') return 'ncb';
+      if (allowEor && rawSet === 'eor') return 'eor';
+      return 'wnc';
+    }
+
+    function normalizeSavedFilterState(saved, hasNcb, hasEor) {
       var allowNcb = hasNcb !== false;
+      var allowEor = hasEor === true;
       var base = {
         set: 'wnc',
         edition: 'beta',
         ncbView: 'charts',
+        eorView: 'charts',
         anchor: 'acq',
         lowMode: 'current',
         filtersBySet: {
           wnc: defaultSetFilters(),
-          ncb: defaultSetFilters()
+          ncb: defaultSetFilters(),
+          eor: defaultSetFilters()
         }
       };
       if (!saved || typeof saved !== 'object') return base;
       var ed = (saved.edition === 'retail' || saved.edition === 'beta' || saved.edition === 'comparison') ? saved.edition : 'beta';
       var ncbV = (saved.ncbView === 'table' || saved.ncbView === 'charts') ? saved.ncbView : 'charts';
+      var eorV = (saved.eorView === 'table' || saved.eorView === 'charts') ? saved.eorView : 'charts';
       var anc = (saved.anchor === 'lifetime' || saved.anchor === 'acq' || saved.anchor === 'l7d') ? saved.anchor : 'acq';
       var lm = _normalizeLowMode(saved.lowMode);
       if (saved.filtersBySet && typeof saved.filtersBySet === 'object') {
-        var activeSet = (allowNcb && saved.set === 'ncb') ? 'ncb' : 'wnc';
+        var activeSet = _resolveAllowedSet(saved.set, allowNcb, allowEor);
         return {
           set: activeSet,
           edition: ed,
           ncbView: ncbV,
+          eorView: eorV,
           anchor: anc,
           lowMode: lm,
           filtersBySet: {
             wnc: _normalizeFilterObj(saved.filtersBySet.wnc),
-            ncb: _normalizeFilterObj(saved.filtersBySet.ncb)
+            ncb: _normalizeFilterObj(saved.filtersBySet.ncb),
+            eor: _normalizeFilterObj(saved.filtersBySet.eor)
           }
         };
       }
@@ -122,49 +142,62 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
         set: 'wnc',
         edition: ed,
         ncbView: ncbV,
+        eorView: eorV,
         anchor: anc,
         lowMode: lm,
         filtersBySet: {
           wnc: _normalizeFilterObj(saved),
-          ncb: defaultSetFilters()
+          ncb: defaultSetFilters(),
+          eor: defaultSetFilters()
         }
       };
     }
 
-    function switchSetFilterState(state, nextSet, outgoingControls, hasNcb) {
+    function switchSetFilterState(state, nextSet, outgoingControls, hasNcb, hasEor) {
       var allowNcb = hasNcb !== false;
-      var normalized = normalizeSavedFilterState(state, allowNcb);
-      var prevSet = normalized.set === 'ncb' ? 'ncb' : 'wnc';
-      var targetSet = (allowNcb && nextSet === 'ncb') ? 'ncb' : 'wnc';
+      var allowEor = hasEor === true;
+      var normalized = normalizeSavedFilterState(state, allowNcb, allowEor);
+      var prevSet = _resolveAllowedSet(normalized.set, allowNcb, allowEor);
+      var targetSet = _resolveAllowedSet(nextSet, allowNcb, allowEor);
       var nextWnc = _normalizeFilterObj(normalized.filtersBySet.wnc);
       var nextNcb = _normalizeFilterObj(normalized.filtersBySet.ncb);
+      var nextEor = _normalizeFilterObj(normalized.filtersBySet.eor);
       if (outgoingControls && typeof outgoingControls === 'object') {
-        if (prevSet === 'wnc') {
-          nextWnc = _normalizeFilterObj(outgoingControls);
-        } else {
+        if (prevSet === 'ncb') {
           nextNcb = _normalizeFilterObj(outgoingControls);
+        } else if (prevSet === 'eor') {
+          nextEor = _normalizeFilterObj(outgoingControls);
+        } else {
+          nextWnc = _normalizeFilterObj(outgoingControls);
         }
       }
       return {
         set: targetSet,
         edition: normalized.edition,
         ncbView: normalized.ncbView,
+        eorView: normalized.eorView,
         anchor: normalized.anchor,
         lowMode: normalized.lowMode,
         filtersBySet: {
           wnc: nextWnc,
-          ncb: nextNcb
+          ncb: nextNcb,
+          eor: nextEor
         }
       };
     }
 
-    function applySetTierStatsToggle(state, activeSet, code, isOpen, hasNcb) {
-      var normalized = normalizeSavedFilterState(state, hasNcb);
-      var targetSet = (hasNcb !== false && activeSet === 'ncb') ? 'ncb' : 'wnc';
+    function applySetTierStatsToggle(state, activeSet, code, isOpen, hasNcb, hasEor) {
+      var allowNcb = hasNcb !== false;
+      var allowEor = hasEor === true;
+      var normalized = normalizeSavedFilterState(state, allowNcb, allowEor);
+      var targetSet = _resolveAllowedSet(activeSet, allowNcb, allowEor);
       var nextWnc = _normalizeFilterObj(normalized.filtersBySet.wnc);
       var nextNcb = _normalizeFilterObj(normalized.filtersBySet.ncb);
+      var nextEor = _normalizeFilterObj(normalized.filtersBySet.eor);
       if (targetSet === 'ncb') {
         nextNcb.statsOpen = updateTierStatsOpenMap(nextNcb.statsOpen, code, isOpen);
+      } else if (targetSet === 'eor') {
+        nextEor.statsOpen = updateTierStatsOpenMap(nextEor.statsOpen, code, isOpen);
       } else {
         nextWnc.statsOpen = updateTierStatsOpenMap(nextWnc.statsOpen, code, isOpen);
       }
@@ -172,16 +205,18 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
         set: targetSet,
         edition: normalized.edition,
         ncbView: normalized.ncbView,
+        eorView: normalized.eorView,
         anchor: normalized.anchor,
         lowMode: normalized.lowMode,
         filtersBySet: {
           wnc: nextWnc,
-          ncb: nextNcb
+          ncb: nextNcb,
+          eor: nextEor
         }
       };
     }
 
-    function computeSetViewState(activeSet, activeEdition, meta, activeNcbView) {
+    function computeSetViewState(activeSet, activeEdition, meta, activeNcbView, activeEorView) {
       var m = (meta && typeof meta === 'object') ? meta : {};
       if (activeSet === 'ncb') {
         var ncbRange = m.ncbRangeLabel || '';
@@ -193,17 +228,55 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
           showClusterView: true,
           showEditionToggle: false,
           showNcbViewToggle: true,
+          showEorViewToggle: false,
           showMsRarity: false,
           showMsVariant: hasNcbChamp,
+          showMsEorVariant: false,
+          showMsEorSerialized: false,
           showLegendTypeItem: false,
           showSectionNR: !isNcbTable,
           showSectionNRC: !isNcbTable && hasNcbChamp,
+          showSectionEOR: false,
+          showSectionEORStamped: false,
+          showSectionEORSerialized: false,
           showWncTiers: false,
           showComparisonView: false,
           showNcbTableView: isNcbTable,
+          showEorTableView: false,
           showBasisCluster: !isNcbTable,
           sortNumLabel: ncbRange ? ('Print # (' + ncbRange + ')') : 'Print #',
           countDenominator: Number(m.ncbCardCount || 0) + ncbChampCount
+        };
+      }
+      if (activeSet === 'eor') {
+        var eorRange = m.eorRangeLabel || '';
+        var eorBaseCount = Number(m.eorBaseCardCount || 0);
+        var eorStampedCount = Number(m.eorStampedCardCount || 0);
+        var eorSerializedCount = Number(m.eorSerializedCardCount || 0);
+        var isEorTable = activeEorView === 'table';
+        return {
+          title: 'Edgerunner Open Season 1 \u2013 Nova Rare Price Trajectories',
+          showClusterView: true,
+          showEditionToggle: false,
+          showNcbViewToggle: false,
+          showEorViewToggle: true,
+          showMsRarity: false,
+          showMsVariant: false,
+          showMsEorVariant: true,
+          showMsEorSerialized: true,
+          showLegendTypeItem: true,
+          showSectionNR: false,
+          showSectionNRC: false,
+          showSectionEOR: !isEorTable && eorBaseCount > 0,
+          showSectionEORStamped: !isEorTable && eorStampedCount > 0,
+          showSectionEORSerialized: !isEorTable && eorSerializedCount > 0,
+          showWncTiers: false,
+          showComparisonView: false,
+          showNcbTableView: false,
+          showEorTableView: isEorTable,
+          showBasisCluster: !isEorTable,
+          sortNumLabel: eorRange ? ('Print # (' + eorRange + ')') : 'Print #',
+          countDenominator: eorBaseCount + eorStampedCount + eorSerializedCount
         };
       }
       var isComparison = activeEdition === 'comparison';
@@ -214,14 +287,21 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
         showClusterView: true,
         showEditionToggle: true,
         showNcbViewToggle: false,
+        showEorViewToggle: false,
         showMsRarity: true,
         showMsVariant: false,
+        showMsEorVariant: false,
+        showMsEorSerialized: false,
         showLegendTypeItem: true,
         showSectionNR: false,
         showSectionNRC: false,
+        showSectionEOR: false,
+        showSectionEORStamped: false,
+        showSectionEORSerialized: false,
         showWncTiers: !isComparison,
         showComparisonView: isComparison,
         showNcbTableView: false,
+        showEorTableView: false,
         showBasisCluster: !isComparison,
         sortNumLabel: wncRange ? ('Print # (' + wncRange + ')') : 'Print #',
         countDenominator: Number(m.totalCardCount || 0)
@@ -236,13 +316,17 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
         (Array.isArray(filterObj.o) && filterObj.o.length > 0) ||
         (Array.isArray(filterObj.r) && filterObj.r.length > 0) ||
         (Array.isArray(filterObj.c) && filterObj.c.length > 0) ||
-        (Array.isArray(filterObj.t) && filterObj.t.length > 0)
+        (Array.isArray(filterObj.t) && filterObj.t.length > 0) ||
+        (Array.isArray(filterObj.ser) && filterObj.ser.length > 0)
       );
     }
 
     function resolveSearchPlaceholder(activeSet, activeEdition) {
       if (activeSet === 'ncb') {
         return 'Search by card name or number (e.g. 001, Chrome, Brawl)...';
+      }
+      if (activeSet === 'eor') {
+        return 'Search by card name or number (e.g. 004, Muamar, Finalist)...';
       }
       if (activeEdition === 'retail' || activeEdition === 'comparison') {
         return 'Search by card name or number (e.g. 141, Panam, Judy, Smasher)...';
@@ -335,6 +419,7 @@ def _resolve_earliest_date_for_expansion(
     earliest_ncb_date: Optional[str],
     variant: Optional[str] = None,
     earliest_ncb_champ_date: Optional[str] = EARLIEST_NCB_CHAMP_DATE,
+    earliest_eor_date: Optional[str] = EARLIEST_EOR_DATE,
 ) -> Optional[str]:
     """Resolves the active release-date cutoff for an expansion name and optional variant."""
     if exp in (WNC_BETA_GROUP_NAME, WNC_BT_BETA_GROUP_NAME):
@@ -345,6 +430,8 @@ def _resolve_earliest_date_for_expansion(
         if variant == "Brawl Champ":
             return earliest_ncb_champ_date
         return earliest_ncb_date
+    if exp == EOR_S1_GROUP:
+        return earliest_eor_date
     return earliest_beta_date
 
 
@@ -356,6 +443,8 @@ def load_collection_acquisitions(
     validated_rows: Optional[List[ValidatedCollectionRow]] = None,
     earliest_ncb_date: Optional[str] = EARLIEST_NCB_DATE,
     earliest_ncb_champ_date: Optional[str] = EARLIEST_NCB_CHAMP_DATE,
+    earliest_eor_date: Optional[str] = EARLIEST_EOR_DATE,
+    eor_stamped_pnum_map: Optional[Dict[Tuple[str, str], str]] = None,
 ) -> Dict[Tuple[Any, ...], Dict[str, Any]]:
     """
     Loads card acquisition lots and baselines from card_metadata SQLite (when available)
@@ -400,6 +489,7 @@ def load_collection_acquisitions(
                         earliest_ncb_date,
                         variant=var_s or None,
                         earliest_ncb_champ_date=earliest_ncb_champ_date,
+                        earliest_eor_date=earliest_eor_date,
                     )
                     clamped_fsd = _clamp_date(raw_fsd, min_ed)
                     if clamped_fsd:
@@ -447,6 +537,7 @@ def load_collection_acquisitions(
                 earliest_ncb_date,
                 variant=var_key or None,
                 earliest_ncb_champ_date=earliest_ncb_champ_date,
+                earliest_eor_date=earliest_eor_date,
             )
             clamped_lots: List[Tuple[str, int]] = []
             lot_entries: List[Tuple[str, int, float, str]] = []
@@ -461,6 +552,15 @@ def load_collection_acquisitions(
                             or db_clamped_baselines.get((exp, pn, fin, var_key, c_date))
                             or 0.0
                         )
+                        if lot_db_cost <= 0.0 and exp == EOR_S1_GROUP and var_key:
+                            resolved_pnum = (eor_stamped_pnum_map or {}).get((pn, var_key))
+                            if resolved_pnum is not None:
+                                lot_db_cost = (
+                                    db_lot_baselines.get((exp, resolved_pnum, fin, "", lot_date))
+                                    or db_lot_baselines.get((exp, resolved_pnum, fin, "", c_date))
+                                    or db_clamped_baselines.get((exp, resolved_pnum, fin, "", c_date))
+                                    or 0.0
+                                )
                         lot_entries.append((c_date, lot_qty, lot_db_cost, lot_date))
 
             dated_candidates = sorted(d for d, _ in clamped_lots)
@@ -591,7 +691,7 @@ def _build_card_trajectory(
         price_change_all_pct = (price_change_all / base * 100.0) if base > 0 else 0.0
 
     current_low_price: Optional[float] = None
-    if clean_points and current_price > 0.0 and dates and pid_str:
+    if dates and pid_str:
         latest_p_data = price_by_date.get(dates[-1], {}).get(pid_str)
         if latest_p_data is not None:
             current_low_price = extract_finish_price(latest_p_data, valid_finish, field="lowPrice")
@@ -781,6 +881,102 @@ def build_ncb_trajectories(
             )
         )
     return trajectories
+
+
+def build_eor_trajectories(
+    eor_cards: List[Any],
+    dates: List[str],
+    price_by_date: Dict[str, Dict[str, Dict[str, Any]]],
+    acquisitions: Dict[Tuple[Any, ...], Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """
+    Builds chronological daily price series and return metrics for Edgerunner Open Season 1 cards.
+    Resolves acquisition lookups across direct untagged, direct matching-tag, and tagged base rows.
+    """
+    sorted_cards = sorted(
+        eor_cards,
+        key=lambda c: (int(c.print_number) if str(c.print_number).isdigit() else 9999, str(c.print_number)),
+    )
+    trajectories: List[Dict[str, Any]] = []
+    for card in sorted_cards:
+        pnum = str(card.print_number)
+        expansion_name = card.expansion
+        stamp_variant = getattr(card, "variant", None)
+        section_code = getattr(card, "category", None) or EOR_SEC_BASE
+        base_pnum = getattr(card, "base_print_number", None)
+        is_serialized = bool(getattr(card, "is_serialized", False))
+        eor_variant = getattr(card, "eor_variant", None) or "unstamped"
+        valid_finish = card.valid_finish
+
+        direct_untagged_key: Tuple[Any, ...] = (expansion_name, pnum, valid_finish)
+        lookup_acq = acquisitions
+        if section_code == EOR_SEC_STAMPED and stamp_variant:
+            candidates = [
+                acquisitions.get(direct_untagged_key),
+                acquisitions.get((expansion_name, pnum, valid_finish, stamp_variant)),
+            ]
+            if base_pnum and base_pnum != pnum:
+                candidates.append(acquisitions.get((expansion_name, base_pnum, valid_finish, stamp_variant)))
+            merged_acq = _merge_acquisition_candidates([c for c in candidates if c])
+            if merged_acq is not None:
+                lookup_acq = {direct_untagged_key: merged_acq}
+
+        traj = _build_card_trajectory(
+            pid=card.product_id,
+            name=card.card_name,
+            display_pnum=pnum,
+            clean_pnum=pnum,
+            rarity_code=section_code,
+            color=card.color,
+            card_type=card.card_type,
+            valid_finish=valid_finish,
+            owned_qty=card.owned,
+            expansion_name=expansion_name,
+            dates=dates,
+            price_by_date=price_by_date,
+            acquisitions=lookup_acq,
+            variant=None,
+        )
+        traj["isSerialized"] = is_serialized
+        traj["eorVariant"] = eor_variant
+        trajectories.append(traj)
+    return trajectories
+
+
+def _merge_acquisition_candidates(candidates: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Merges matching acquisition dicts across direct untagged, direct tagged, and base tagged keys."""
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    lots: List[Tuple[str, int]] = []
+    lot_entries: List[Tuple[str, int, float, str]] = []
+    dates: List[str] = []
+    raw_dates: List[str] = []
+    total_qty = 0
+    for c in candidates:
+        total_qty += int(c.get("qty") or 0)
+        lots.extend(c.get("lots") or [])
+        lot_entries.extend(c.get("lot_entries") or [])
+        if c.get("date"):
+            dates.append(str(c["date"]))
+        if c.get("rawDate"):
+            raw_dates.append(str(c["rawDate"]))
+    merged_qty = sum(q for _, q, *_ in lot_entries)
+    summary_cost = (
+        sum(cost * q for _, q, cost, *_ in lot_entries) / merged_qty
+        if (merged_qty > 0 and all(cost > 0.0 for _, _, cost, *_ in lot_entries))
+        else 0.0
+    )
+    return {
+        "date": min(dates) if dates else None,
+        "rawDate": min(raw_dates) if raw_dates else None,
+        "cost": summary_cost,
+        "qty": total_qty,
+        "finish": candidates[0].get("finish") or "Foil",
+        "lots": lots,
+        "lot_entries": lot_entries,
+    }
 
 
 def generate_svg_chart(
@@ -1893,6 +2089,46 @@ _DASHBOARD_CSS = """    :root {
     html.preload-ncb-table #view-ncb-table { display: block !important; }
     html.preload-ncb-table #btn-ncb-charts { background: transparent !important; color: var(--text-muted) !important; border-color: transparent !important; }
     html.preload-ncb-table #btn-ncb-table { background: var(--card-bg) !important; color: var(--accent) !important; border-color: var(--card-border) !important; }
+    html.preload-eor #edition-toggle,
+    html.preload-eor #ncb-view-toggle,
+    html.preload-eor #view-comparison,
+    html.preload-eor #view-ncb-table,
+    html.preload-eor #section-IL,
+    html.preload-eor #section-IO,
+    html.preload-eor #section-IS,
+    html.preload-eor #section-BT,
+    html.preload-eor #section-NR,
+    html.preload-eor #section-NRC,
+    html.preload-eor #ms-rarity,
+    html.preload-eor #ms-variant { display: none !important; }
+    html.preload-eor #cluster-view,
+    html.preload-eor #eor-view-toggle { display: inline-flex !important; }
+    html.preload-eor #divider-view,
+    html.preload-eor #divider-low,
+    html.preload-eor #section-EOR,
+    html.preload-eor #section-EOR-STAMPED,
+    html.preload-eor #section-EOR-SERIALIZED { display: block !important; }
+    html.preload-eor #ms-eor-variant,
+    html.preload-eor #ms-eor-serialized { display: inline-block !important; }
+    html.preload-eor #cluster-basis,
+    html.preload-eor #cluster-low { display: inline-flex !important; }
+    html.preload-eor #meta-snapshots { display: block !important; }
+    html.preload-eor #chart-legend { display: flex !important; }
+    html.preload-eor #btn-set-wnc,
+    html.preload-eor #btn-set-ncb { background: transparent !important; color: var(--text-muted) !important; border-color: transparent !important; }
+    html.preload-eor #btn-set-eor { background: var(--card-bg) !important; color: var(--accent) !important; border-color: var(--card-border) !important; }
+    html.preload-eor-table #section-EOR,
+    html.preload-eor-table #section-EOR-STAMPED,
+    html.preload-eor-table #section-EOR-SERIALIZED,
+    html.preload-eor-table #cluster-basis,
+    html.preload-eor-table #cluster-basis + .cluster-divider,
+    html.preload-eor-table #cluster-low,
+    html.preload-eor-table #divider-low,
+    html.preload-eor-table #meta-snapshots,
+    html.preload-eor-table #chart-legend { display: none !important; }
+    html.preload-eor-table #view-eor-table { display: block !important; }
+    html.preload-eor-table #btn-eor-charts { background: transparent !important; color: var(--text-muted) !important; border-color: transparent !important; }
+    html.preload-eor-table #btn-eor-table { background: var(--card-bg) !important; color: var(--accent) !important; border-color: var(--card-border) !important; }
     html.preload-anchor-lifetime #btn-anchor-acq,
     html.preload-anchor-l7d #btn-anchor-acq { background: transparent !important; color: var(--text-muted) !important; border-color: transparent !important; }
     html.preload-anchor-lifetime #btn-anchor-lifetime,
@@ -1904,7 +2140,7 @@ _DASHBOARD_CSS = """    :root {
     html.preload-count-pending #count-display { visibility: hidden; }"""
 
 
-_HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', 'rarity', 'variant', 'ownership'];
+_HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', 'rarity', 'variant', 'eor-variant', 'eor-serialized', 'ownership'];
 
     function getSelected(cat) {
       const menu = document.getElementById(`menu-${cat}`);
@@ -1992,15 +2228,17 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
       }
     }
 
-    function applyHeaderFromDescriptor(desc, activeSet, activeEdition, activeNcbView) {
+    function applyHeaderFromDescriptor(desc, activeSet, activeEdition, activeNcbView, activeEorView) {
       const titleEl = document.getElementById('dashboard-title');
       if (titleEl) titleEl.textContent = desc.title;
       document.title = desc.title;
 
       const setWnc = document.getElementById('btn-set-wnc');
       const setNcb = document.getElementById('btn-set-ncb');
+      const setEor = document.getElementById('btn-set-eor');
       if (setWnc) setWnc.classList.toggle('active', activeSet === 'wnc');
       if (setNcb) setNcb.classList.toggle('active', activeSet === 'ncb');
+      if (setEor) setEor.classList.toggle('active', activeSet === 'eor');
 
       const betaBtn = document.getElementById('btn-beta');
       const retailBtn = document.getElementById('btn-retail');
@@ -2015,12 +2253,21 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
       if (ncbChartsBtn) ncbChartsBtn.classList.toggle('active', targetNcbView === 'charts');
       if (ncbTableBtn) ncbTableBtn.classList.toggle('active', targetNcbView === 'table');
 
+      const eorChartsBtn = document.getElementById('btn-eor-charts');
+      const eorTableBtn = document.getElementById('btn-eor-table');
+      const targetEorView = activeEorView === 'table' ? 'table' : 'charts';
+      if (eorChartsBtn) eorChartsBtn.classList.toggle('active', targetEorView === 'charts');
+      if (eorTableBtn) eorTableBtn.classList.toggle('active', targetEorView === 'table');
+
       const cView = document.getElementById('cluster-view');
       const dView = document.getElementById('divider-view');
       const edToggle = document.getElementById('edition-toggle');
       const ncbToggle = document.getElementById('ncb-view-toggle');
+      const eorToggle = document.getElementById('eor-view-toggle');
       const rarityMs = document.getElementById('ms-rarity');
       const variantMs = document.getElementById('ms-variant');
+      const eorVariantMs = document.getElementById('ms-eor-variant');
+      const eorSerializedMs = document.getElementById('ms-eor-serialized');
       const legendType = document.getElementById('type-item-legend');
       const cBasis = document.getElementById('cluster-basis');
       const dBasis = cBasis ? cBasis.nextElementSibling : null;
@@ -2031,8 +2278,11 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
       if (dView) dView.style.display = desc.showClusterView ? 'block' : 'none';
       if (edToggle) edToggle.style.display = desc.showEditionToggle ? 'inline-flex' : 'none';
       if (ncbToggle) ncbToggle.style.display = desc.showNcbViewToggle ? 'inline-flex' : 'none';
+      if (eorToggle) eorToggle.style.display = desc.showEorViewToggle ? 'inline-flex' : 'none';
       if (rarityMs) rarityMs.style.display = desc.showMsRarity ? '' : 'none';
       if (variantMs) variantMs.style.display = desc.showMsVariant ? 'inline-block' : 'none';
+      if (eorVariantMs) eorVariantMs.style.display = desc.showMsEorVariant ? 'inline-block' : 'none';
+      if (eorSerializedMs) eorSerializedMs.style.display = desc.showMsEorSerialized ? 'inline-block' : 'none';
       if (legendType) legendType.style.display = desc.showLegendTypeItem ? '' : 'none';
       if (cBasis) cBasis.style.display = desc.showBasisCluster ? 'inline-flex' : 'none';
       if (dBasis) dBasis.style.display = desc.showBasisCluster ? 'block' : 'none';
@@ -2060,6 +2310,17 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
           }
           if (legendEl) legendEl.style.display = 'flex';
         }
+      } else if (activeSet === 'eor') {
+        if (targetEorView === 'table') {
+          if (metaEl) metaEl.style.display = 'none';
+          if (legendEl) legendEl.style.display = 'none';
+        } else {
+          if (metaEl) {
+            metaEl.style.display = 'block';
+            metaEl.textContent = templates.eor || '';
+          }
+          if (legendEl) legendEl.style.display = 'flex';
+        }
       } else if (activeEdition === 'comparison') {
         if (metaEl) metaEl.style.display = 'none';
         if (legendEl) legendEl.style.display = 'none';
@@ -2080,6 +2341,8 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
         ownership: f.o || [],
         rarity: activeSet === 'wnc' ? (f.r || []) : [],
         variant: activeSet === 'ncb' ? (f.r || []) : [],
+        'eor-variant': activeSet === 'eor' ? (f.r || []) : [],
+        'eor-serialized': activeSet === 'eor' ? (f.ser || []) : [],
         color: f.c || [],
         type: f.t || []
       };
@@ -2104,10 +2367,14 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
     function hydrateHeaderControls() {
       const state = (typeof initialFilterState !== 'undefined' && initialFilterState)
         ? initialFilterState
-        : normalizeSavedFilterState(null, typeof hasNcb !== 'undefined' ? hasNcb : true);
+        : normalizeSavedFilterState(
+            null,
+            typeof hasNcb !== 'undefined' ? hasNcb : true,
+            typeof hasEor !== 'undefined' ? hasEor : false
+          );
       const meta = (typeof setViewMeta !== 'undefined' && setViewMeta) ? setViewMeta : {};
-      const desc = computeSetViewState(state.set, state.edition, meta, state.ncbView);
-      applyHeaderFromDescriptor(desc, state.set, state.edition, state.ncbView);
+      const desc = computeSetViewState(state.set, state.edition, meta, state.ncbView, state.eorView);
+      applyHeaderFromDescriptor(desc, state.set, state.edition, state.ncbView, state.eorView);
       applyAnchorButtons(state.anchor);
       applyLowModeControls(state.lowMode);
       const filterObj = (state.filtersBySet && state.filtersBySet[state.set]) || defaultSetFilters();
@@ -2219,36 +2486,48 @@ _CHART_GEOMETRY_JS = r"""    function computeLowModeChartGeometry(marketPrices, 
 
 
 _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? hasNcb : true;
+    const allowEor = typeof hasEor !== 'undefined' ? hasEor : false;
     let activeSetState = (typeof initialFilterState !== 'undefined' && initialFilterState)
-      ? normalizeSavedFilterState(initialFilterState, allowNcb)
-      : normalizeSavedFilterState(null, allowNcb);
+      ? normalizeSavedFilterState(initialFilterState, allowNcb, allowEor)
+      : normalizeSavedFilterState(null, allowNcb, allowEor);
     let currentSet = activeSetState.set;
     let currentEdition = activeSetState.edition;
     let currentNcbView = activeSetState.ncbView || 'charts';
+    let currentEorView = activeSetState.eorView || 'charts';
     let currentAnchor = activeSetState.anchor;
     let currentLowMode = activeSetState.lowMode || 'current';
     let activePricedSetTier = (activeSetState.filtersBySet[currentSet] && activeSetState.filtersBySet[currentSet].b) || 'all';
     const btnSetWnc = document.getElementById('btn-set-wnc');
     const btnSetNcb = document.getElementById('btn-set-ncb');
+    const btnSetEor = document.getElementById('btn-set-eor');
     const dashboardTitle = document.getElementById('dashboard-title');
     const clusterView = document.getElementById('cluster-view');
     const dividerView = document.getElementById('divider-view');
     const editionToggle = document.getElementById('edition-toggle');
     const ncbViewToggle = document.getElementById('ncb-view-toggle');
+    const eorViewToggle = document.getElementById('eor-view-toggle');
     const btnRetail = document.getElementById('btn-retail');
     const btnBeta = document.getElementById('btn-beta');
     const btnComparison = document.getElementById('btn-comparison');
     const btnNcbCharts = document.getElementById('btn-ncb-charts');
     const btnNcbTable = document.getElementById('btn-ncb-table');
+    const btnEorCharts = document.getElementById('btn-eor-charts');
+    const btnEorTable = document.getElementById('btn-eor-table');
     const compView = document.getElementById('view-comparison');
     const ncbTableView = document.getElementById('view-ncb-table');
+    const eorTableView = document.getElementById('view-eor-table');
     const clusterBasis = document.getElementById('cluster-basis');
     const dividerBasis = clusterBasis ? clusterBasis.nextElementSibling : null;
     const msRarity = document.getElementById('ms-rarity');
     const msVariant = document.getElementById('ms-variant');
+    const msEorVariant = document.getElementById('ms-eor-variant');
+    const msEorSerialized = document.getElementById('ms-eor-serialized');
     const typeItemLegend = document.getElementById('type-item-legend');
     const sectionNR = document.getElementById('section-NR');
     const sectionNRC = document.getElementById('section-NRC');
+    const sectionEOR = document.getElementById('section-EOR');
+    const sectionEORStamped = document.getElementById('section-EOR-STAMPED');
+    const sectionEORSerialized = document.getElementById('section-EOR-SERIALIZED');
     const btnAnchorLifetime = document.getElementById('btn-anchor-lifetime');
     const btnAnchorAcq = document.getElementById('btn-anchor-acq');
     const btnAnchorL7d = document.getElementById('btn-anchor-l7d');
@@ -2260,6 +2539,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     const countDisplay = document.getElementById('count-display');
     const tierCodes = Array.isArray(renderedTierCodes) && renderedTierCodes.length > 0 ? renderedTierCodes : ['IL', 'IO', 'IS'];
     const ncbSectionCodes = (typeof renderedNcbCodes !== 'undefined' && Array.isArray(renderedNcbCodes) && renderedNcbCodes.length > 0) ? renderedNcbCodes : ['NR'];
+    const eorSectionCodes = (typeof renderedEorCodes !== 'undefined' && Array.isArray(renderedEorCodes)) ? renderedEorCodes : [];
     const tooltip = document.getElementById('chart-tooltip');
     const STORAGE_KEY = 'wnc_iconics_filter_state';
 
@@ -2548,6 +2828,9 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       if (code === 'NR' || code === 'NRC') {
         const nrBox = document.getElementById(`stats-ncb-${code}`);
         if (nrBox) nrBox.style.display = isOpen ? 'flex' : 'none';
+      } else if (eorSectionCodes.includes(code)) {
+        const eorBox = document.getElementById(`stats-eor-${code}`);
+        if (eorBox) eorBox.style.display = isOpen ? 'flex' : 'none';
       } else {
         const activeBox = (currentEdition === 'retail')
           ? document.getElementById(`stats-retail-${code}`)
@@ -2565,7 +2848,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     }
 
     function applyStatsOpenForCurrentSet(statsOpenMap) {
-      const targetCodes = currentSet === 'ncb' ? ncbSectionCodes : tierCodes;
+      const targetCodes = currentSet === 'ncb' ? ncbSectionCodes : (currentSet === 'eor' ? eorSectionCodes : tierCodes);
       const isWideViewport = window.innerWidth >= 768;
       targetCodes.forEach(code => applyTierStatsOpen(code, resolveTierStatsOpen(statsOpenMap, code, isWideViewport)));
     }
@@ -2574,14 +2857,16 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       const group = document.getElementById(`stats-group-${code}`);
       const activeBox = (code === 'NR' || code === 'NRC')
         ? document.getElementById(`stats-ncb-${code}`)
-        : ((currentEdition === 'retail')
-            ? document.getElementById(`stats-retail-${code}`)
-            : document.getElementById(`stats-beta-${code}`));
+        : (eorSectionCodes.includes(code)
+            ? document.getElementById(`stats-eor-${code}`)
+            : ((currentEdition === 'retail')
+                ? document.getElementById(`stats-retail-${code}`)
+                : document.getElementById(`stats-beta-${code}`)));
       if (!activeBox || !group) return;
       const isHidden = activeBox.style.display === 'none' || !activeBox.style.display;
       applyTierStatsOpen(code, isHidden);
       // Persist statsOpen before saveState(), which merges live DOM controls via readOutgoingControls().
-      activeSetState = applySetTierStatsToggle(activeSetState, currentSet, code, isHidden, allowNcb);
+      activeSetState = applySetTierStatsToggle(activeSetState, currentSet, code, isHidden, allowNcb, allowEor);
       saveState();
     }
 
@@ -2613,12 +2898,21 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     function readOutgoingControls() {
       const rawSort = sortSelect ? sortSelect.value : 'num-asc';
       const currentFilters = activeSetState.filtersBySet && activeSetState.filtersBySet[currentSet];
+      let rVals = [];
+      if (currentSet === 'ncb') {
+        rVals = getSelected('variant');
+      } else if (currentSet === 'eor') {
+        rVals = getSelected('eor-variant');
+      } else {
+        rVals = getSelected('rarity');
+      }
       return {
         q: searchInput ? searchInput.value : '',
         o: getSelected('ownership'),
-        r: currentSet === 'ncb' ? getSelected('variant') : getSelected('rarity'),
+        r: rVals,
         c: getSelected('color'),
         t: getSelected('type'),
+        ser: currentSet === 'eor' ? getSelected('eor-serialized') : [],
         s: rawSort === 'num-asc' ? 'num' : rawSort,
         b: activePricedSetTier || 'all',
         statsOpen: _normalizeStatsOpenMap(currentFilters ? currentFilters.statsOpen : null)
@@ -2627,7 +2921,8 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
 
     function applyControlsFromFilterObj(f) {
       applyFilterControlValues(currentSet, f);
-      clearTableHeaderSorts(currentSet === 'ncb' ? ncbSectionCodes : tierCodes);
+      const sortClearCodes = currentSet === 'ncb' ? ncbSectionCodes : (currentSet === 'eor' ? eorSectionCodes : tierCodes);
+      clearTableHeaderSorts(sortClearCodes);
       setPricedSetTier((f && f.b) || 'all', false);
     }
 
@@ -2636,6 +2931,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
         activeSetState.set = currentSet;
         activeSetState.edition = currentEdition;
         activeSetState.ncbView = currentNcbView;
+        activeSetState.eorView = currentEorView;
         activeSetState.anchor = currentAnchor;
         activeSetState.lowMode = currentLowMode;
         activeSetState.filtersBySet[currentSet] = readOutgoingControls();
@@ -2686,11 +2982,15 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     }
 
     function applyViewDescriptor(desc) {
-      applyHeaderFromDescriptor(desc, currentSet, currentEdition, currentNcbView);
+      applyHeaderFromDescriptor(desc, currentSet, currentEdition, currentNcbView, currentEorView);
       if (compView) compView.style.display = desc.showComparisonView ? 'block' : 'none';
       if (ncbTableView) ncbTableView.style.display = desc.showNcbTableView ? 'block' : 'none';
+      if (eorTableView) eorTableView.style.display = desc.showEorTableView ? 'block' : 'none';
       if (sectionNR) sectionNR.style.display = desc.showSectionNR ? 'block' : 'none';
       if (sectionNRC) sectionNRC.style.display = desc.showSectionNRC ? 'block' : 'none';
+      if (sectionEOR) sectionEOR.style.display = desc.showSectionEOR ? 'block' : 'none';
+      if (sectionEORStamped) sectionEORStamped.style.display = desc.showSectionEORStamped ? 'block' : 'none';
+      if (sectionEORSerialized) sectionEORSerialized.style.display = desc.showSectionEORSerialized ? 'block' : 'none';
     }
 
     function setNcbView(view, save = true) {
@@ -2706,7 +3006,33 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
         return;
       }
 
-      const desc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView);
+      const desc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView, currentEorView);
+      applyViewDescriptor(desc);
+
+      tierCodes.forEach(code => {
+        const s = document.getElementById(`section-${code}`);
+        if (s) s.style.display = 'none';
+      });
+
+      applyFilters();
+      if (typeof syncStickyNavHeight === 'function') syncStickyNavHeight();
+      if (save) saveState();
+    }
+
+    function setEorView(view, save = true) {
+      const targetView = view === 'table' ? 'table' : 'charts';
+      currentEorView = targetView;
+      activeSetState.eorView = targetView;
+
+      if (btnEorCharts) btnEorCharts.classList.toggle('active', targetView === 'charts');
+      if (btnEorTable) btnEorTable.classList.toggle('active', targetView === 'table');
+
+      if (currentSet !== 'eor') {
+        if (save) saveState();
+        return;
+      }
+
+      const desc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView, currentEorView);
       applyViewDescriptor(desc);
 
       tierCodes.forEach(code => {
@@ -2720,10 +3046,10 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     }
 
     function setActiveSet(nextSet, save = true) {
-      const targetSet = (allowNcb && nextSet === 'ncb') ? 'ncb' : 'wnc';
+      const targetSet = _resolveAllowedSet(nextSet, allowNcb, allowEor);
       if (targetSet !== currentSet) {
         const outgoing = readOutgoingControls();
-        activeSetState = switchSetFilterState(activeSetState, targetSet, outgoing, allowNcb);
+        activeSetState = switchSetFilterState(activeSetState, targetSet, outgoing, allowNcb, allowEor);
         currentSet = activeSetState.set;
         applyControlsFromFilterObj(activeSetState.filtersBySet[currentSet]);
       } else {
@@ -2731,13 +3057,17 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
         activeSetState.set = targetSet;
       }
 
-      const desc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView);
+      const desc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView, currentEorView);
       applyViewDescriptor(desc);
 
       if (currentSet === 'ncb') {
         const ncbFilters = activeSetState.filtersBySet.ncb || defaultSetFilters();
         applyStatsOpenForCurrentSet(ncbFilters.statsOpen);
         setNcbView(currentNcbView, false);
+      } else if (currentSet === 'eor') {
+        const eorFilters = activeSetState.filtersBySet.eor || defaultSetFilters();
+        applyStatsOpenForCurrentSet(eorFilters.statsOpen);
+        setEorView(currentEorView, false);
       } else {
         setEdition(currentEdition, false);
         const wncFilters = activeSetState.filtersBySet.wnc || defaultSetFilters();
@@ -2756,12 +3086,12 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       if (btnRetail) btnRetail.classList.toggle('active', edition === 'retail');
       if (btnBeta) btnBeta.classList.toggle('active', edition === 'beta');
 
-      if (currentSet === 'ncb') {
+      if (currentSet === 'ncb' || currentSet === 'eor') {
         if (save) saveState();
         return;
       }
 
-      const desc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView);
+      const desc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView, currentEorView);
       applyViewDescriptor(desc);
 
       if (edition === 'comparison') {
@@ -2846,7 +3176,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       }
     });
 
-    function tileMatchesFilters(tile, q, r, c, t, o) {
+    function tileMatchesFilters(tile, q, r, c, t, o, ser) {
       const name = tile.dataset.name;
       const num = tile.dataset.num.toLowerCase();
       const cleanNum = num.replace(/^b/, '');
@@ -2854,13 +3184,17 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       const color = tile.dataset.color;
       const cardType = tile.dataset.type;
       const isOwned = (parseInt(tile.dataset.ownedQty, 10) || 0) > 0;
+      const serVals = Array.isArray(ser) ? ser : [];
 
       const matchesQ = !q || name.includes(q) || num.includes(q) || cleanNum.includes(q);
-      const matchesR = r.length === 0 || r.includes(rarity);
+      const matchesR = currentSet === 'eor'
+        ? (r.length === 0 || r.includes(tile.dataset.eorVariant))
+        : (r.length === 0 || r.includes(rarity));
+      const matchesSer = currentSet !== 'eor' || serVals.length === 0 || serVals.includes(tile.dataset.serialized);
       const matchesC = c.length === 0 || c.includes(color);
       const matchesT = t.length === 0 || t.includes(cardType);
       const matchesO = o.length === 0 || (o.includes('owned') && isOwned) || (o.includes('unowned') && !isOwned);
-      return matchesQ && matchesR && matchesC && matchesT && matchesO;
+      return matchesQ && matchesR && matchesSer && matchesC && matchesT && matchesO;
     }
 
     function sortCardTiles(tiles, sort) {
@@ -2891,9 +3225,147 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       });
     }
 
+    function _applyPromoTableFilters(codes, rowSelector, subPrefix, q, r, c, t, o, ser, sort, isEor) {
+      let totalVisible = 0;
+      const rows = document.querySelectorAll(rowSelector);
+      const sectionCounts = {};
+      const sectionTotals = {};
+      codes.forEach(code => {
+        sectionCounts[code] = 0;
+        sectionTotals[code] = { mktPrice: 0, lowPrice: 0, c7dDlr: 0, pricedCount: 0, lowCount: 0, visibleCount: 0, owned: 0 };
+      });
+      const serVals = Array.isArray(ser) ? ser : [];
+
+      rows.forEach(row => {
+        const name = row.dataset.name;
+        const num = row.dataset.num.toLowerCase();
+        const cleanNum = num.replace(/^b/, '');
+        const rarity = row.dataset.rarity;
+        const color = row.dataset.color;
+        const cardType = row.dataset.type;
+        const isOwned = (parseInt(row.dataset.owned, 10) || 0) > 0;
+
+        const matchesQ = !q || name.includes(q) || num.includes(q) || cleanNum.includes(q);
+        const matchesR = isEor
+          ? (r.length === 0 || r.includes(row.dataset.eorVariant))
+          : (r.length === 0 || r.includes(rarity));
+        const matchesSer = !isEor || serVals.length === 0 || serVals.includes(row.dataset.serialized);
+        const matchesC = c.length === 0 || c.includes(color);
+        const matchesT = t.length === 0 || t.includes(cardType);
+        const matchesO = o.length === 0 || (o.includes('owned') && isOwned) || (o.includes('unowned') && !isOwned);
+
+        if (matchesQ && matchesR && matchesSer && matchesC && matchesT && matchesO) {
+          row.style.display = '';
+          totalVisible++;
+          if (sectionCounts[rarity] !== undefined) {
+            sectionCounts[rarity]++;
+            sectionTotals[rarity].visibleCount++;
+            if (row.dataset.priced === '1') {
+              sectionTotals[rarity].mktPrice += parseFloat(row.dataset.mktPrice) || 0;
+              sectionTotals[rarity].c7dDlr += parseFloat(row.dataset.c7dDlr) || 0;
+              sectionTotals[rarity].pricedCount++;
+            }
+            if (row.dataset.hasLow === '1') {
+              sectionTotals[rarity].lowPrice += parseFloat(row.dataset.lowPrice) || 0;
+              sectionTotals[rarity].lowCount++;
+            }
+            sectionTotals[rarity].owned += parseInt(row.dataset.owned, 10) || 0;
+          }
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      codes.forEach(code => {
+        const sub = document.getElementById(`${subPrefix}-${code}`);
+        if (sub) sub.style.display = (sectionCounts[code] > 0) ? 'block' : 'none';
+        const tot = sectionTotals[code];
+        const labelEl = document.getElementById(`total-label-${code}`);
+        const mktEl = document.getElementById(`total-mkt-price-${code}`);
+        const lowEl = document.getElementById(`total-low-price-${code}`);
+        const c7dDlrEl = document.getElementById(`total-c7d-dlr-${code}`);
+        const c7dPctEl = document.getElementById(`total-c7d-pct-${code}`);
+        const ownedEl = document.getElementById(`total-owned-${code}`);
+
+        if (tot && mktEl && lowEl && c7dDlrEl && c7dPctEl && ownedEl) {
+          if (labelEl) {
+            labelEl.textContent = (tot.pricedCount < tot.visibleCount)
+              ? `Total (${tot.pricedCount}/${tot.visibleCount} priced)`
+              : 'Total';
+          }
+          c7dDlrEl.classList.remove('comp-premium-pos', 'comp-premium-neg');
+          c7dPctEl.classList.remove('comp-premium-pos', 'comp-premium-neg');
+          if (tot.pricedCount > 0) {
+            mktEl.textContent = `$${tot.mktPrice.toFixed(2)}`;
+            const prev7dSum = tot.mktPrice - tot.c7dDlr;
+            const c7dPct = prev7dSum > 0 ? (tot.c7dDlr / prev7dSum * 100) : 0;
+            let dlrStr = '$0.00';
+            if (tot.c7dDlr > 0) dlrStr = `+$${tot.c7dDlr.toFixed(2)}`;
+            else if (tot.c7dDlr < 0) dlrStr = `-$${Math.abs(tot.c7dDlr).toFixed(2)}`;
+            c7dDlrEl.textContent = dlrStr;
+            c7dPctEl.textContent = `${tot.c7dDlr > 0 ? '+' : ''}${c7dPct.toFixed(1)}%`;
+            if (tot.c7dDlr > 0) {
+              c7dDlrEl.classList.add('comp-premium-pos');
+              c7dPctEl.classList.add('comp-premium-pos');
+            } else if (tot.c7dDlr < 0) {
+              c7dDlrEl.classList.add('comp-premium-neg');
+              c7dPctEl.classList.add('comp-premium-neg');
+            }
+          } else {
+            mktEl.textContent = 'N/A';
+            c7dDlrEl.textContent = 'N/A';
+            c7dPctEl.textContent = 'N/A';
+          }
+          if (tot.lowCount > 0) {
+            lowEl.textContent = (tot.lowCount < tot.visibleCount)
+              ? `$${tot.lowPrice.toFixed(2)} (${tot.lowCount}/${tot.visibleCount})`
+              : `$${tot.lowPrice.toFixed(2)}`;
+          } else {
+            lowEl.textContent = 'N/A';
+          }
+          ownedEl.textContent = tot.owned;
+        }
+
+        const table = document.getElementById(`table-${code}`);
+        if (!table) return;
+        const tbody = table.querySelector('tbody');
+        if (!tbody) return;
+        const activeTh = table.querySelector('th.sortable.sort-asc, th.sortable.sort-desc');
+        const activeCol = activeTh ? activeTh.dataset.col : null;
+        const activeDir = activeTh && activeTh.classList.contains('sort-asc') ? 1 : -1;
+        const tableRows = Array.from(tbody.querySelectorAll(rowSelector));
+        tableRows.sort((a, b) => {
+          if (activeCol) {
+            return compareTableRowsByCol(a, b, activeCol, activeDir);
+          }
+          if (sort === 'price-desc') {
+            const cmp = compareNullableNums(a.dataset.mktPrice, b.dataset.mktPrice, -1);
+            if (cmp !== 0) return cmp;
+          } else if (sort === 'price-asc') {
+            const cmp = compareNullableNums(a.dataset.mktPrice, b.dataset.mktPrice, 1);
+            if (cmp !== 0) return cmp;
+          } else if (sort === 'gain-desc' || sort === 'gain-all-desc' || sort === 'gain-acq-desc') {
+            const cmp = compareNullableNums(a.dataset.c7dPct, b.dataset.c7dPct, -1);
+            if (cmp !== 0) return cmp;
+          }
+          return (parseInt(a.dataset.num.replace(/\D/g, ''), 10) || 0) - (parseInt(b.dataset.num.replace(/\D/g, ''), 10) || 0);
+        });
+        tableRows.forEach(row => tbody.appendChild(row));
+      });
+      return totalVisible;
+    }
+
     function applyFilters() {
       const q = searchInput.value.trim().toLowerCase();
-      const r = currentSet === 'ncb' ? getSelected('variant') : getSelected('rarity');
+      let r = [];
+      if (currentSet === 'ncb') {
+        r = getSelected('variant');
+      } else if (currentSet === 'eor') {
+        r = getSelected('eor-variant');
+      } else {
+        r = getSelected('rarity');
+      }
+      const ser = currentSet === 'eor' ? getSelected('eor-serialized') : [];
       const c = getSelected('color');
       const t = getSelected('type');
       const o = getSelected('ownership');
@@ -2901,164 +3373,41 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
 
       multiselectCategories.forEach(cat => updateBadge(cat));
 
-      const viewDesc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView);
+      const viewDesc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView, currentEorView);
       let totalVisible = 0;
 
       if (currentSet === 'ncb') {
+        if (sectionEOR) sectionEOR.style.display = 'none';
+        if (sectionEORStamped) sectionEORStamped.style.display = 'none';
+        if (sectionEORSerialized) sectionEORSerialized.style.display = 'none';
+        if (eorTableView) eorTableView.style.display = 'none';
+
         if (currentNcbView === 'table') {
           if (sectionNR) sectionNR.style.display = 'none';
           if (sectionNRC) sectionNRC.style.display = 'none';
-
-          const rows = document.querySelectorAll('tr.ncb-comp-row');
-          const sectionCounts = {};
-          const sectionTotals = {};
+          totalVisible = _applyPromoTableFilters(ncbSectionCodes, 'tr.ncb-comp-row', 'ncb-sub', q, r, c, t, o, [], sort, false);
+        } else {
           ncbSectionCodes.forEach(code => {
-            sectionCounts[code] = 0;
-            sectionTotals[code] = { mktPrice: 0, lowPrice: 0, c7dDlr: 0, pricedCount: 0, lowCount: 0, visibleCount: 0, owned: 0 };
-          });
+            const sectionElem = document.getElementById(`section-${code}`);
+            const gridElem = document.getElementById(`grid-${code}`);
+            if (!sectionElem || !gridElem) return;
 
-          rows.forEach(row => {
-            const name = row.dataset.name;
-            const num = row.dataset.num.toLowerCase();
-            const cleanNum = num.replace(/^b/, '');
-            const rarity = row.dataset.rarity;
-            const color = row.dataset.color;
-            const cardType = row.dataset.type;
-            const isOwned = (parseInt(row.dataset.owned, 10) || 0) > 0;
-
-            const matchesQ = !q || name.includes(q) || num.includes(q) || cleanNum.includes(q);
-            const matchesR = r.length === 0 || r.includes(rarity);
-            const matchesC = c.length === 0 || c.includes(color);
-            const matchesT = t.length === 0 || t.includes(cardType);
-            const matchesO = o.length === 0 || (o.includes('owned') && isOwned) || (o.includes('unowned') && !isOwned);
-
-            if (matchesQ && matchesR && matchesC && matchesT && matchesO) {
-              row.style.display = '';
-              totalVisible++;
-              if (sectionCounts[rarity] !== undefined) {
-                sectionCounts[rarity]++;
-                sectionTotals[rarity].visibleCount++;
-                if (row.dataset.priced === '1') {
-                  sectionTotals[rarity].mktPrice += parseFloat(row.dataset.mktPrice) || 0;
-                  sectionTotals[rarity].c7dDlr += parseFloat(row.dataset.c7dDlr) || 0;
-                  sectionTotals[rarity].pricedCount++;
-                }
-                if (row.dataset.hasLow === '1') {
-                  sectionTotals[rarity].lowPrice += parseFloat(row.dataset.lowPrice) || 0;
-                  sectionTotals[rarity].lowCount++;
-                }
-                sectionTotals[rarity].owned += parseInt(row.dataset.owned, 10) || 0;
-              }
-            } else {
-              row.style.display = 'none';
-            }
-          });
-
-          ncbSectionCodes.forEach(code => {
-            const sub = document.getElementById(`ncb-sub-${code}`);
-            if (sub) sub.style.display = (sectionCounts[code] > 0) ? 'block' : 'none';
-            const tot = sectionTotals[code];
-            const labelEl = document.getElementById(`total-label-${code}`);
-            const mktEl = document.getElementById(`total-mkt-price-${code}`);
-            const lowEl = document.getElementById(`total-low-price-${code}`);
-            const c7dDlrEl = document.getElementById(`total-c7d-dlr-${code}`);
-            const c7dPctEl = document.getElementById(`total-c7d-pct-${code}`);
-            const ownedEl = document.getElementById(`total-owned-${code}`);
-
-            if (tot && mktEl && lowEl && c7dDlrEl && c7dPctEl && ownedEl) {
-              if (labelEl) {
-                labelEl.textContent = (tot.pricedCount < tot.visibleCount)
-                  ? `Total (${tot.pricedCount}/${tot.visibleCount} priced)`
-                  : 'Total';
-              }
-              c7dDlrEl.classList.remove('comp-premium-pos', 'comp-premium-neg');
-              c7dPctEl.classList.remove('comp-premium-pos', 'comp-premium-neg');
-              if (tot.pricedCount > 0) {
-                mktEl.textContent = `$${tot.mktPrice.toFixed(2)}`;
-                const prev7dSum = tot.mktPrice - tot.c7dDlr;
-                const c7dPct = prev7dSum > 0 ? (tot.c7dDlr / prev7dSum * 100) : 0;
-                let dlrStr = '$0.00';
-                if (tot.c7dDlr > 0) dlrStr = `+$${tot.c7dDlr.toFixed(2)}`;
-                else if (tot.c7dDlr < 0) dlrStr = `-$${Math.abs(tot.c7dDlr).toFixed(2)}`;
-                c7dDlrEl.textContent = dlrStr;
-                c7dPctEl.textContent = `${tot.c7dDlr > 0 ? '+' : ''}${c7dPct.toFixed(1)}%`;
-                if (tot.c7dDlr > 0) {
-                  c7dDlrEl.classList.add('comp-premium-pos');
-                  c7dPctEl.classList.add('comp-premium-pos');
-                } else if (tot.c7dDlr < 0) {
-                  c7dDlrEl.classList.add('comp-premium-neg');
-                  c7dPctEl.classList.add('comp-premium-neg');
-                }
+            const tiles = Array.from(gridElem.getElementsByClassName('card-tile'));
+            let sectionVisible = 0;
+            tiles.forEach(tile => {
+              if (tileMatchesFilters(tile, q, r, c, t, o, [])) {
+                tile.style.display = 'flex';
+                sectionVisible++;
+                totalVisible++;
               } else {
-                mktEl.textContent = 'N/A';
-                c7dDlrEl.textContent = 'N/A';
-                c7dPctEl.textContent = 'N/A';
+                tile.style.display = 'none';
               }
-              if (tot.lowCount > 0) {
-                lowEl.textContent = (tot.lowCount < tot.pricedCount)
-                  ? `$${tot.lowPrice.toFixed(2)} (${tot.lowCount}/${tot.pricedCount})`
-                  : `$${tot.lowPrice.toFixed(2)}`;
-              } else {
-                lowEl.textContent = 'N/A';
-              }
-              ownedEl.textContent = tot.owned;
-            }
-
-            const table = document.getElementById(`table-${code}`);
-            if (!table) return;
-            const tbody = table.querySelector('tbody');
-            if (!tbody) return;
-            const activeTh = table.querySelector('th.sortable.sort-asc, th.sortable.sort-desc');
-            const activeCol = activeTh ? activeTh.dataset.col : null;
-            const activeDir = activeTh && activeTh.classList.contains('sort-asc') ? 1 : -1;
-            const tableRows = Array.from(tbody.querySelectorAll('tr.ncb-comp-row'));
-            tableRows.sort((a, b) => {
-              if (activeCol) {
-                return compareTableRowsByCol(a, b, activeCol, activeDir);
-              }
-              if (sort === 'price-desc') {
-                const cmp = compareNullableNums(a.dataset.mktPrice, b.dataset.mktPrice, -1);
-                if (cmp !== 0) return cmp;
-              } else if (sort === 'price-asc') {
-                const cmp = compareNullableNums(a.dataset.mktPrice, b.dataset.mktPrice, 1);
-                if (cmp !== 0) return cmp;
-              } else if (sort === 'gain-desc' || sort === 'gain-all-desc' || sort === 'gain-acq-desc') {
-                const cmp = compareNullableNums(a.dataset.c7dPct, b.dataset.c7dPct, -1);
-                if (cmp !== 0) return cmp;
-              }
-              return (parseInt(a.dataset.num.replace(/\D/g, ''), 10) || 0) - (parseInt(b.dataset.num.replace(/\D/g, ''), 10) || 0);
             });
-            tableRows.forEach(row => tbody.appendChild(row));
+            sectionElem.style.display = sectionVisible > 0 ? 'block' : 'none';
+            sortCardTiles(tiles, sort);
+            tiles.forEach(tile => gridElem.appendChild(tile));
           });
-
-          countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
-          const hasActiveFilters = Boolean(q || r.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
-          const resetBtn = document.getElementById('btn-reset-filters');
-          if (resetBtn) resetBtn.classList.toggle('is-active', hasActiveFilters);
-          if (typeof syncTierHeaderStickyBounds === 'function') syncTierHeaderStickyBounds();
-          return;
         }
-
-        ncbSectionCodes.forEach(code => {
-          const sectionElem = document.getElementById(`section-${code}`);
-          const gridElem = document.getElementById(`grid-${code}`);
-          if (!sectionElem || !gridElem) return;
-
-          const tiles = Array.from(gridElem.getElementsByClassName('card-tile'));
-          let sectionVisible = 0;
-          tiles.forEach(tile => {
-            if (tileMatchesFilters(tile, q, r, c, t, o)) {
-              tile.style.display = 'flex';
-              sectionVisible++;
-              totalVisible++;
-            } else {
-              tile.style.display = 'none';
-            }
-          });
-          sectionElem.style.display = sectionVisible > 0 ? 'block' : 'none';
-          sortCardTiles(tiles, sort);
-          tiles.forEach(tile => gridElem.appendChild(tile));
-        });
 
         countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
         const hasActiveFilters = Boolean(q || r.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
@@ -3068,9 +3417,54 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
         return;
       }
 
+      if (currentSet === 'eor') {
+        if (sectionNR) sectionNR.style.display = 'none';
+        if (sectionNRC) sectionNRC.style.display = 'none';
+        if (ncbTableView) ncbTableView.style.display = 'none';
+
+        if (currentEorView === 'table') {
+          if (sectionEOR) sectionEOR.style.display = 'none';
+          if (sectionEORStamped) sectionEORStamped.style.display = 'none';
+          if (sectionEORSerialized) sectionEORSerialized.style.display = 'none';
+          totalVisible = _applyPromoTableFilters(eorSectionCodes, 'tr.eor-comp-row', 'eor-sub', q, r, c, t, o, ser, sort, true);
+        } else {
+          eorSectionCodes.forEach(code => {
+            const sectionElem = document.getElementById(`section-${code}`);
+            const gridElem = document.getElementById(`grid-${code}`);
+            if (!sectionElem || !gridElem) return;
+
+            const tiles = Array.from(gridElem.getElementsByClassName('card-tile'));
+            let sectionVisible = 0;
+            tiles.forEach(tile => {
+              if (tileMatchesFilters(tile, q, r, c, t, o, ser)) {
+                tile.style.display = 'flex';
+                sectionVisible++;
+                totalVisible++;
+              } else {
+                tile.style.display = 'none';
+              }
+            });
+            sectionElem.style.display = sectionVisible > 0 ? 'block' : 'none';
+            sortCardTiles(tiles, sort);
+            tiles.forEach(tile => gridElem.appendChild(tile));
+          });
+        }
+
+        countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
+        const hasActiveFilters = Boolean(q || r.length > 0 || ser.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
+        const resetBtn = document.getElementById('btn-reset-filters');
+        if (resetBtn) resetBtn.classList.toggle('is-active', hasActiveFilters);
+        if (typeof syncTierHeaderStickyBounds === 'function') syncTierHeaderStickyBounds();
+        return;
+      }
+
       if (sectionNR) sectionNR.style.display = 'none';
       if (sectionNRC) sectionNRC.style.display = 'none';
       if (ncbTableView) ncbTableView.style.display = 'none';
+      if (sectionEOR) sectionEOR.style.display = 'none';
+      if (sectionEORStamped) sectionEORStamped.style.display = 'none';
+      if (sectionEORSerialized) sectionEORSerialized.style.display = 'none';
+      if (eorTableView) eorTableView.style.display = 'none';
 
       if (currentEdition === 'comparison') {
         const rows = document.querySelectorAll('tr.comp-row');
@@ -3258,7 +3652,8 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       box.addEventListener('change', onFilterChange);
     });
     sortSelect.addEventListener('change', () => {
-      clearTableHeaderSorts(currentSet === 'ncb' ? ncbSectionCodes : tierCodes);
+      const sortClearCodes = currentSet === 'ncb' ? ncbSectionCodes : (currentSet === 'eor' ? eorSectionCodes : tierCodes);
+      clearTableHeaderSorts(sortClearCodes);
       onFilterChange();
     });
     if (lowPriceSelect) {
@@ -3268,7 +3663,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     }
 
     function clearTableHeaderSorts(codes) {
-      const targetCodes = Array.isArray(codes) ? codes : tierCodes.concat(ncbSectionCodes);
+      const targetCodes = Array.isArray(codes) ? codes : tierCodes.concat(ncbSectionCodes, eorSectionCodes);
       targetCodes.forEach(code => {
         const table = document.getElementById(`table-${code}`);
         if (table) {
@@ -3299,10 +3694,11 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
 
     function initFilters() {
       const rawSaved = loadState();
-      activeSetState = normalizeSavedFilterState(rawSaved, allowNcb);
+      activeSetState = normalizeSavedFilterState(rawSaved, allowNcb, allowEor);
       currentSet = activeSetState.set;
       currentEdition = activeSetState.edition;
       currentNcbView = activeSetState.ncbView || 'charts';
+      currentEorView = activeSetState.eorView || 'charts';
       currentAnchor = activeSetState.anchor;
       currentLowMode = activeSetState.lowMode || 'current';
       applyControlsFromFilterObj(activeSetState.filtersBySet[currentSet]);
@@ -3319,6 +3715,8 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
         'preload-retail',
         'preload-ncb',
         'preload-ncb-table',
+        'preload-eor',
+        'preload-eor-table',
         'preload-anchor-lifetime',
         'preload-anchor-l7d',
         'preload-header-pending',
@@ -3332,7 +3730,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       th.addEventListener('click', () => {
         const table = th.closest('table');
         const tbody = table.querySelector('tbody');
-        const rows = Array.from(tbody.querySelectorAll('tr.comp-row, tr.ncb-comp-row'));
+        const rows = Array.from(tbody.querySelectorAll('tr.comp-row, tr.ncb-comp-row, tr.eor-comp-row'));
         const col = th.dataset.col;
         const isAsc = th.classList.contains('sort-asc');
 
@@ -3348,8 +3746,8 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     });
 
     function syncTierHeaderStickyBounds() {
-      const allHeaders = tierCodes.concat(ncbSectionCodes);
-      if ((currentSet === 'wnc' && currentEdition === 'comparison') || (currentSet === 'ncb' && currentNcbView === 'table')) {
+      const allHeaders = tierCodes.concat(ncbSectionCodes, eorSectionCodes);
+      if ((currentSet === 'wnc' && currentEdition === 'comparison') || (currentSet === 'ncb' && currentNcbView === 'table') || (currentSet === 'eor' && currentEorView === 'table')) {
         allHeaders.forEach(code => {
           const h = document.getElementById(`header-${code}`);
           if (h) h.style.transform = '';
@@ -3359,7 +3757,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       const nav = document.querySelector('.sticky-nav');
       const navHeight = nav ? nav.offsetHeight : 128;
       const headerMarginBottom = 12;
-      const activeCodes = currentSet === 'ncb' ? ncbSectionCodes : tierCodes;
+      const activeCodes = currentSet === 'ncb' ? ncbSectionCodes : (currentSet === 'eor' ? eorSectionCodes : tierCodes);
 
       allHeaders.forEach(code => {
         const header = document.getElementById(`header-${code}`);
@@ -3416,7 +3814,12 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
 """
 
 
-def _render_card_tile(t: Dict[str, Any], edition_name: str, initial_display: str) -> str:
+def _render_card_tile(
+    t: Dict[str, Any],
+    edition_name: str,
+    initial_display: str,
+    extra_data_attrs: str = "",
+) -> str:
     """Renders a single interactive card trajectory tile."""
     chg_class = "text-green" if t["change7d"] > 0 else ("text-red" if t["change7d"] < 0 else "text-muted")
     chg_sign = "+" if t["change7d"] > 0 else ""
@@ -3479,7 +3882,7 @@ def _render_card_tile(t: Dict[str, Any], edition_name: str, initial_display: str
         else f'<span class="truncate">{safe_name_body}</span>'
     )
 
-    return f"""      <div class="card-tile" data-edition="{edition_name}" data-pid="{safe_pid}" data-num="{safe_pnum}" data-name="{safe_name_attr}" data-rarity="{t['rarity']}" data-color="{safe_color}" data-type="{safe_type}" data-price="{price_attr}" data-c7d="{c7d_attr}" data-call="{call_attr}" data-has-acq="{has_acq_attr}" data-cacq="{cacq_attr}" data-owned-qty="{t.get('ownedQty', 0)}"{disp_style}>
+    return f"""      <div class="card-tile" data-edition="{edition_name}" data-pid="{safe_pid}" data-num="{safe_pnum}" data-name="{safe_name_attr}" data-rarity="{t['rarity']}" data-color="{safe_color}" data-type="{safe_type}" data-price="{price_attr}" data-c7d="{c7d_attr}" data-call="{call_attr}" data-has-acq="{has_acq_attr}" data-cacq="{cacq_attr}" data-owned-qty="{t.get('ownedQty', 0)}"{extra_data_attrs}{disp_style}>
         <div>
           <div class="card-header">
             <span class="card-num">#{safe_pnum}</span>
@@ -3568,13 +3971,16 @@ def _render_tier_sections(
     return "".join(parts)
 
 
-def _render_ncb_subsection(
+def _render_promo_subsection(
     code: str,
     title: str,
     trajectories: List[Dict[str, Any]],
     stats: Dict[str, Any],
+    stats_prefix: str = "stats-ncb",
+    edition_name: str = "ncb",
+    include_eor_attrs: bool = False,
 ) -> str:
-    """Renders a single Night City Brawl Season 1 tier subsection."""
+    """Renders a single promo-set tier subsection (NCB S1 or EOR S1)."""
     priced_count = stats.get("priced_count", 0)
     total_count = stats.get("total_count", len(trajectories))
     set_total_label = (
@@ -3589,7 +3995,7 @@ def _render_ncb_subsection(
       </div>
       <div class="tier-stats-group" id="stats-group-{code}">
         <button type="button" class="tier-stats-tab" onclick="toggleTierStats('{code}')" id="btn-stats-{code}">Stats <span class="stats-arrow">&#x25C2;</span></button>
-        <div class="tier-stats-content edition-stats-ncb" id="stats-ncb-{code}">
+        <div class="tier-stats-content edition-stats-{edition_name}" id="{stats_prefix}-{code}">
           <div class="stat-cell"><span class="stat-label">Min</span><span class="stat-val">{stats['min']}</span></div>
           <div class="stat-cell"><span class="stat-label">p25</span><span class="stat-val">{stats['p25']}</span></div>
           <div class="stat-cell"><span class="stat-label">Med</span><span class="stat-val">{stats['med']}</span></div>
@@ -3603,9 +4009,32 @@ def _render_ncb_subsection(
     <div class="grid tier-grid" id="grid-{code}">
 """]
     for t in trajectories:
-        parts.append(_render_card_tile(t, "ncb", "flex"))
+        extra = ""
+        if include_eor_attrs:
+            ser_attr = "1" if t.get("isSerialized") else "0"
+            eor_var = html.escape(str(t.get("eorVariant") or "unstamped"), quote=True)
+            extra = f' data-serialized="{ser_attr}" data-eor-variant="{eor_var}"'
+        parts.append(_render_card_tile(t, edition_name, "flex", extra_data_attrs=extra))
     parts.append("    </div>\n  </div>\n")
     return "".join(parts)
+
+
+def _render_ncb_subsection(
+    code: str,
+    title: str,
+    trajectories: List[Dict[str, Any]],
+    stats: Dict[str, Any],
+) -> str:
+    """Renders a single Night City Brawl Season 1 tier subsection."""
+    return _render_promo_subsection(
+        code=code,
+        title=title,
+        trajectories=trajectories,
+        stats=stats,
+        stats_prefix="stats-ncb",
+        edition_name="ncb",
+        include_eor_attrs=False,
+    )
 
 
 def _render_ncb_section(
@@ -3637,22 +4066,69 @@ def _render_ncb_section(
     return "".join(sections)
 
 
-def _render_ncb_table_view(
-    ncb_trajectories: List[Dict[str, Any]],
-    ncb_champ_trajectories: Optional[List[Dict[str, Any]]] = None,
+def _render_eor_section(
+    eor_base_trajectories: List[Dict[str, Any]],
+    eor_base_stats: Dict[str, Any],
+    eor_stamped_trajectories: List[Dict[str, Any]],
+    eor_stamped_stats: Dict[str, Any],
+    eor_serialized_trajectories: List[Dict[str, Any]],
+    eor_serialized_stats: Dict[str, Any],
 ) -> str:
-    """Renders the tabular view for Night City Brawl Season 1 regular Nova Rares and Brawl Champ sections."""
-    subsections: List[Tuple[str, str, List[Dict[str, Any]]]] = []
-    if ncb_trajectories:
-        subsections.append(("NR", f"Nova Rares ({len(ncb_trajectories)})", ncb_trajectories))
-    if ncb_champ_trajectories:
-        subsections.append(("NRC", f"Nova Rares \u2013 Brawl Champ ({len(ncb_champ_trajectories)})", ncb_champ_trajectories))
+    """Renders Edgerunner Open Season 1 Nova Rares, Stamped, and Serialized subsections."""
+    sections: List[str] = []
+    if eor_base_trajectories:
+        sections.append(
+            _render_promo_subsection(
+                code=EOR_SEC_BASE,
+                title=f"Nova Rares ({len(eor_base_trajectories)})",
+                trajectories=eor_base_trajectories,
+                stats=eor_base_stats,
+                stats_prefix="stats-eor",
+                edition_name="eor",
+                include_eor_attrs=True,
+            )
+        )
+    if eor_stamped_trajectories:
+        sections.append(
+            _render_promo_subsection(
+                code=EOR_SEC_STAMPED,
+                title=f"Nova Rares \u2013 Stamped ({len(eor_stamped_trajectories)})",
+                trajectories=eor_stamped_trajectories,
+                stats=eor_stamped_stats,
+                stats_prefix="stats-eor",
+                edition_name="eor",
+                include_eor_attrs=True,
+            )
+        )
+    if eor_serialized_trajectories:
+        sections.append(
+            _render_promo_subsection(
+                code=EOR_SEC_SERIALIZED,
+                title=f"Nova Rares \u2013 Serialized ({len(eor_serialized_trajectories)})",
+                trajectories=eor_serialized_trajectories,
+                stats=eor_serialized_stats,
+                stats_prefix="stats-eor",
+                edition_name="eor",
+                include_eor_attrs=True,
+            )
+        )
+    return "".join(sections)
+
+
+def _render_promo_table_view(
+    subsections: List[Tuple[str, str, List[Dict[str, Any]]]],
+    view_id: str,
+    sub_prefix: str,
+    row_class: str,
+    include_eor_attrs: bool = False,
+) -> str:
+    """Renders the tabular view for single-edition promo sets (NCB S1 or EOR S1)."""
     if not subsections:
         return ""
 
-    parts: List[str] = ['  <div class="comparison-view" id="view-ncb-table" style="display:none;">\n']
+    parts: List[str] = [f'  <div class="comparison-view" id="{view_id}" style="display:none;">\n']
     for code, title, trajs in subsections:
-        parts.append(f"""    <div class="comp-sub-section" id="ncb-sub-{code}">
+        parts.append(f"""    <div class="comp-sub-section" id="{sub_prefix}-{code}">
       <h2 class="comp-sub-title">{html.escape(title)}</h2>
       <div class="comp-table-container">
         <table class="comp-table" id="table-{code}">
@@ -3674,16 +4150,24 @@ def _render_ncb_table_view(
             has_price = bool(t.get("hasPrice")) and float(t.get("currentPrice") or 0.0) > 0.0
             mkt_p = float(t["currentPrice"]) if has_price else None
             raw_low = t.get("currentLowPrice")
-            has_low = has_price and raw_low is not None and float(raw_low) > 0.0
+            has_low = raw_low is not None and float(raw_low) > 0.0
             low_p = float(raw_low) if has_low else None
             pid = str(t.get("productId") or "")
+            esc_pid = html.escape(pid, quote=True)
 
             mkt_str = (
-                f'<a href="https://www.tcgplayer.com/product/{html.escape(pid, quote=True)}" target="_blank" rel="noopener noreferrer" class="comp-price-link">${mkt_p:.2f}<span class="ext-icon">&#x2197;</span></a>'
+                f'<a href="https://www.tcgplayer.com/product/{esc_pid}" target="_blank" rel="noopener noreferrer" class="comp-price-link">${mkt_p:.2f}<span class="ext-icon">&#x2197;</span></a>'
                 if (mkt_p is not None and pid)
                 else (f"${mkt_p:.2f}" if mkt_p is not None else "N/A")
             )
-            low_str = f"${low_p:.2f}" if low_p is not None else "N/A"
+            if low_p is not None and mkt_p is None and pid:
+                low_str = (
+                    f'<a href="https://www.tcgplayer.com/product/{esc_pid}" target="_blank" rel="noopener noreferrer" class="comp-price-link">${low_p:.2f}<span class="ext-icon">&#x2197;</span></a>'
+                )
+            elif low_p is not None:
+                low_str = f"${low_p:.2f}"
+            else:
+                low_str = "N/A"
 
             if has_price:
                 c7d_dlr = float(t.get("change7d", 0.0))
@@ -3706,8 +4190,13 @@ def _render_ncb_table_view(
             name_str = str(t.get("name") or "")
             color_str = str(t.get("color") or "Neutral")
             type_str = str(t.get("cardType") or "Unknown")
+            extra_row_attrs = ""
+            if include_eor_attrs:
+                ser_attr = "1" if t.get("isSerialized") else "0"
+                eor_var = html.escape(str(t.get("eorVariant") or "unstamped"), quote=True)
+                extra_row_attrs = f' data-serialized="{ser_attr}" data-eor-variant="{eor_var}"'
 
-            parts.append(f"""            <tr class="ncb-comp-row" data-priced="{'1' if has_price else '0'}" data-has-low="{'1' if has_low else '0'}" data-name="{html.escape(name_str.lower(), quote=True)}" data-num="{html.escape(num_str, quote=True)}" data-rarity="{code}" data-color="{html.escape(color_str, quote=True)}" data-type="{html.escape(type_str, quote=True)}" data-mkt-price="{mkt_p if mkt_p is not None else ''}" data-low-price="{low_p if low_p is not None else ''}" data-c7d-dlr="{c7d_dlr_attr}" data-c7d-pct="{c7d_pct_attr}" data-owned="{owned_qty}">
+            parts.append(f"""            <tr class="{row_class}" data-priced="{'1' if has_price else '0'}" data-has-low="{'1' if has_low else '0'}" data-name="{html.escape(name_str.lower(), quote=True)}" data-num="{html.escape(num_str, quote=True)}" data-rarity="{code}" data-color="{html.escape(color_str, quote=True)}" data-type="{html.escape(type_str, quote=True)}" data-mkt-price="{mkt_p if mkt_p is not None else ''}" data-low-price="{low_p if low_p is not None else ''}" data-c7d-dlr="{c7d_dlr_attr}" data-c7d-pct="{c7d_pct_attr}" data-owned="{owned_qty}"{extra_row_attrs}>
               <td style="text-align:center;" class="comp-table-mono">{html.escape(num_str)}</td>
               <td><div class="comp-card-name"><span class="color-dot color-{html.escape(color_str, quote=True)}"></span><span>{html.escape(name_str)}</span></div></td>
               <td style="text-align:center;">{html.escape(type_str)}</td>
@@ -3720,7 +4209,7 @@ def _render_ncb_table_view(
 """)
 
         priced_t = [t for t in trajs if bool(t.get("hasPrice")) and float(t.get("currentPrice") or 0.0) > 0.0]
-        low_t = [t for t in priced_t if t.get("currentLowPrice") is not None and float(t["currentLowPrice"]) > 0.0]
+        low_t = [t for t in trajs if t.get("currentLowPrice") is not None and float(t["currentLowPrice"]) > 0.0]
         tot_owned = sum(int(t.get("ownedQty", 0)) for t in trajs)
         total_label = f"Total ({len(priced_t)}/{len(trajs)} priced)" if len(priced_t) < len(trajs) else "Total"
 
@@ -3743,8 +4232,8 @@ def _render_ncb_table_view(
         if low_t:
             low_sum = sum(float(t["currentLowPrice"]) for t in low_t)
             tot_low_txt = (
-                f"${low_sum:.2f} ({len(low_t)}/{len(priced_t)})"
-                if len(low_t) < len(priced_t)
+                f"${low_sum:.2f} ({len(low_t)}/{len(trajs)})"
+                if len(low_t) < len(trajs)
                 else f"${low_sum:.2f}"
             )
         else:
@@ -3770,6 +4259,47 @@ def _render_ncb_table_view(
 
     parts.append("  </div>\n")
     return "".join(parts)
+
+
+def _render_ncb_table_view(
+    ncb_trajectories: List[Dict[str, Any]],
+    ncb_champ_trajectories: Optional[List[Dict[str, Any]]] = None,
+) -> str:
+    """Renders the tabular view for Night City Brawl Season 1 regular Nova Rares and Brawl Champ sections."""
+    subsections: List[Tuple[str, str, List[Dict[str, Any]]]] = []
+    if ncb_trajectories:
+        subsections.append(("NR", f"Nova Rares ({len(ncb_trajectories)})", ncb_trajectories))
+    if ncb_champ_trajectories:
+        subsections.append(("NRC", f"Nova Rares \u2013 Brawl Champ ({len(ncb_champ_trajectories)})", ncb_champ_trajectories))
+    return _render_promo_table_view(
+        subsections=subsections,
+        view_id="view-ncb-table",
+        sub_prefix="ncb-sub",
+        row_class="ncb-comp-row",
+        include_eor_attrs=False,
+    )
+
+
+def _render_eor_table_view(
+    eor_base_trajectories: List[Dict[str, Any]],
+    eor_stamped_trajectories: List[Dict[str, Any]],
+    eor_serialized_trajectories: List[Dict[str, Any]],
+) -> str:
+    """Renders the tabular view for Edgerunner Open Season 1 subsections."""
+    subsections: List[Tuple[str, str, List[Dict[str, Any]]]] = []
+    if eor_base_trajectories:
+        subsections.append((EOR_SEC_BASE, f"Nova Rares ({len(eor_base_trajectories)})", eor_base_trajectories))
+    if eor_stamped_trajectories:
+        subsections.append((EOR_SEC_STAMPED, f"Nova Rares \u2013 Stamped ({len(eor_stamped_trajectories)})", eor_stamped_trajectories))
+    if eor_serialized_trajectories:
+        subsections.append((EOR_SEC_SERIALIZED, f"Nova Rares \u2013 Serialized ({len(eor_serialized_trajectories)})", eor_serialized_trajectories))
+    return _render_promo_table_view(
+        subsections=subsections,
+        view_id="view-eor-table",
+        sub_prefix="eor-sub",
+        row_class="eor-comp-row",
+        include_eor_attrs=True,
+    )
 
 
 def _render_comparison_view(comp_pairs: List[Dict[str, Any]]) -> str:
@@ -4023,9 +4553,11 @@ def generate_html_dashboard(
     ncb_cards: Optional[List[Any]] = None,
     earliest_ncb_champ_date: Optional[str] = EARLIEST_NCB_CHAMP_DATE,
     ncb_champ_cards: Optional[List[Any]] = None,
+    earliest_eor_date: Optional[str] = EARLIEST_EOR_DATE,
+    eor_cards: Optional[List[Any]] = None,
 ) -> None:
     """
-    Generates the interactive standalone HTML comparison and trajectory dashboard for WNC & NCB S1.
+    Generates the interactive standalone HTML comparison and trajectory dashboard for WNC, NCB S1, and EOR S1.
     """
     all_dates, price_by_date = load_daily_prices_chronological(prices_dir)
 
@@ -4033,11 +4565,23 @@ def generate_html_dashboard(
     retail_dates = _filter_dates_from(all_dates, earliest_retail_date)
     ncb_dates = _filter_dates_from(all_dates, earliest_ncb_date)
     ncb_champ_dates = _filter_dates_from(all_dates, earliest_ncb_champ_date)
+    eor_dates = _filter_dates_from(all_dates, earliest_eor_date)
 
     earliest_beta = beta_dates[0] if beta_dates else (all_dates[0] if all_dates else None)
     earliest_retail = retail_dates[0] if retail_dates else (all_dates[0] if all_dates else None)
     earliest_ncb = ncb_dates[0] if ncb_dates else (all_dates[0] if all_dates else None)
     earliest_ncb_champ = ncb_champ_dates[0] if ncb_champ_dates else earliest_ncb_champ_date
+    earliest_eor = eor_dates[0] if eor_dates else earliest_eor_date
+
+    eor_stamped_pnum_map: Dict[Tuple[str, str], str] = {}
+    for card in eor_cards or []:
+        if getattr(card, "category", None) == EOR_SEC_STAMPED and getattr(card, "variant", None):
+            stamp_var = str(card.variant)
+            stamped_pnum = str(card.print_number)
+            eor_stamped_pnum_map[(stamped_pnum, stamp_var)] = stamped_pnum
+            base_pnum = getattr(card, "base_print_number", None)
+            if base_pnum:
+                eor_stamped_pnum_map[(str(base_pnum), stamp_var)] = stamped_pnum
 
     acquisitions = load_collection_acquisitions(
         collection_path=collection_path,
@@ -4047,6 +4591,8 @@ def generate_html_dashboard(
         validated_rows=validated_rows,
         earliest_ncb_date=earliest_ncb,
         earliest_ncb_champ_date=earliest_ncb_champ,
+        earliest_eor_date=earliest_eor,
+        eor_stamped_pnum_map=eor_stamped_pnum_map or None,
     )
 
     beta_trajectories = build_edition_trajectories(
@@ -4075,6 +4621,15 @@ def generate_html_dashboard(
         price_by_date=price_by_date,
         acquisitions=acquisitions,
     )
+    eor_trajectories = build_eor_trajectories(
+        eor_cards=eor_cards or [],
+        dates=eor_dates,
+        price_by_date=price_by_date,
+        acquisitions=acquisitions,
+    )
+    eor_base_trajectories = [t for t in eor_trajectories if t["rarity"] == EOR_SEC_BASE]
+    eor_stamped_trajectories = [t for t in eor_trajectories if t["rarity"] == EOR_SEC_STAMPED]
+    eor_serialized_trajectories = [t for t in eor_trajectories if t["rarity"] == EOR_SEC_SERIALIZED]
 
     chart_low_series_by_id: Dict[str, List[Optional[float]]] = {}
     for prefix, series in [
@@ -4082,6 +4637,7 @@ def generate_html_dashboard(
         ("b", beta_trajectories),
         ("n", ncb_trajectories),
         ("nc", ncb_champ_trajectories),
+        ("eo", eor_trajectories),
     ]:
         for t in series:
             raw_pid = str(t.get("productId") or "").strip()
@@ -4107,6 +4663,9 @@ def generate_html_dashboard(
     }
     nr_stats = _compute_tier_stats(ncb_trajectories)
     nrc_stats = _compute_tier_stats(ncb_champ_trajectories)
+    eor_base_stats = _compute_tier_stats(eor_base_trajectories)
+    eor_stamped_stats = _compute_tier_stats(eor_stamped_trajectories)
+    eor_serialized_stats = _compute_tier_stats(eor_serialized_trajectories)
 
     reverse_tier_map = {"Legends": "IL", "Others": "IO", "Secrets": "IS", "Box Toppers": "BT"}
     pair_by_key = {(reverse_tier_map.get(p.tier, "IL"), str(p.print_number)): p for p in pairs}
@@ -4148,22 +4707,35 @@ def generate_html_dashboard(
     retail_date_range = f"{retail_dates[0]} to {retail_dates[-1]}" if retail_dates else "N/A"
     beta_date_range = f"{beta_dates[0]} to {beta_dates[-1]}" if beta_dates else "N/A"
     ncb_date_range = f"{active_ncb_dates[0]} to {active_ncb_dates[-1]}" if active_ncb_dates else "N/A"
+    eor_date_range = f"{eor_dates[0]} to {eor_dates[-1]}" if eor_dates else "N/A"
     retail_count = len(retail_dates)
     beta_count = len(beta_dates)
     ncb_count = len(active_ncb_dates)
+    eor_count = len(eor_dates)
     snapshot_templates = {
         "retail": f"{retail_count} market snapshots ({retail_date_range})",
         "beta": f"{beta_count} market snapshots ({beta_date_range})",
         "ncb": f"{ncb_count} market snapshots ({ncb_date_range})",
+        "eor": f"{eor_count} market snapshots ({eor_date_range})",
     }
 
     has_ncb = len(ncb_trajectories) > 0 or len(ncb_champ_trajectories) > 0
     has_ncb_champ = len(ncb_champ_trajectories) > 0
+    has_eor = len(eor_trajectories) > 0
     ncb_section_codes = (
         ["NR", "NRC"]
         if (len(ncb_trajectories) > 0 and has_ncb_champ)
         else (["NRC"] if has_ncb_champ else ["NR"])
     )
+    eor_section_codes = [
+        code
+        for code, series in [
+            (EOR_SEC_BASE, eor_base_trajectories),
+            (EOR_SEC_STAMPED, eor_stamped_trajectories),
+            (EOR_SEC_SERIALIZED, eor_serialized_trajectories),
+        ]
+        if series
+    ]
     tier_sections_html = _render_tier_sections(retail_trajectories, beta_trajectories, r_stats, b_stats)
     ncb_section_html = (
         _render_ncb_section(ncb_trajectories, nr_stats, ncb_champ_trajectories, nrc_stats)
@@ -4175,13 +4747,38 @@ def generate_html_dashboard(
         if has_ncb
         else ""
     )
+    eor_section_html = (
+        _render_eor_section(
+            eor_base_trajectories,
+            eor_base_stats,
+            eor_stamped_trajectories,
+            eor_stamped_stats,
+            eor_serialized_trajectories,
+            eor_serialized_stats,
+        )
+        if has_eor
+        else ""
+    )
+    eor_table_view_html = (
+        _render_eor_table_view(
+            eor_base_trajectories,
+            eor_stamped_trajectories,
+            eor_serialized_trajectories,
+        )
+        if has_eor
+        else ""
+    )
     comp_view_html = _render_comparison_view(comp_pairs)
     total_card_count = len(beta_trajectories)
     ncb_card_count = len(ncb_trajectories)
     ncb_champ_card_count = len(ncb_champ_trajectories)
+    eor_base_card_count = len(eor_base_trajectories)
+    eor_stamped_card_count = len(eor_stamped_trajectories)
+    eor_serialized_card_count = len(eor_serialized_trajectories)
     wnc_beta_range_label = _format_print_range(beta_trajectories)
     wnc_retail_range_label = _format_print_range(retail_trajectories)
     ncb_range_label = _format_print_range(ncb_trajectories or ncb_champ_trajectories)
+    eor_range_label = _format_print_range(eor_trajectories)
     initial_sort_num_label = f"Print # ({wnc_beta_range_label})" if wnc_beta_range_label else "Print #"
     set_view_meta = {
         "totalCardCount": total_card_count,
@@ -4189,16 +4786,26 @@ def generate_html_dashboard(
         "ncbCardCount": ncb_card_count,
         "ncbChampCardCount": ncb_champ_card_count,
         "hasNcbChamp": has_ncb_champ,
+        "eorBaseCardCount": eor_base_card_count,
+        "eorStampedCardCount": eor_stamped_card_count,
+        "eorSerializedCardCount": eor_serialized_card_count,
         "wncBetaRangeLabel": wnc_beta_range_label,
         "wncRetailRangeLabel": wnc_retail_range_label,
         "ncbRangeLabel": ncb_range_label,
+        "eorRangeLabel": eor_range_label,
     }
+    set_buttons: List[str] = []
+    if has_ncb or has_eor:
+        set_buttons.append('          <button type="button" class="toggle-btn active" id="btn-set-wnc" onclick="setActiveSet(\'wnc\')">WNC</button>')
+        if has_ncb:
+            set_buttons.append('          <button type="button" class="toggle-btn" id="btn-set-ncb" onclick="setActiveSet(\'ncb\')">NCB S1</button>')
+        if has_eor:
+            set_buttons.append('          <button type="button" class="toggle-btn" id="btn-set-eor" onclick="setActiveSet(\'eor\')">EOR S1</button>')
     set_toggle_html = (
-        """        <div class="edition-toggle" id="set-toggle" role="tablist" aria-label="Set">
-          <button type="button" class="toggle-btn active" id="btn-set-wnc" onclick="setActiveSet('wnc')">WNC</button>
-          <button type="button" class="toggle-btn" id="btn-set-ncb" onclick="setActiveSet('ncb')">NCB S1</button>
-        </div>\n"""
-        if has_ncb
+        '        <div class="edition-toggle" id="set-toggle" role="tablist" aria-label="Set">\n'
+        + "\n".join(set_buttons)
+        + "\n        </div>\n"
+        if set_buttons
         else ""
     )
     ncb_view_toggle_html = (
@@ -4208,6 +4815,15 @@ def generate_html_dashboard(
         <button type="button" class="toggle-btn" id="btn-ncb-table" onclick="setNcbView('table')">Table</button>
       </div>"""
         if has_ncb
+        else ""
+    )
+    eor_view_toggle_html = (
+        """
+      <div class="edition-toggle" id="eor-view-toggle" style="display:none;">
+        <button type="button" class="toggle-btn active" id="btn-eor-charts" onclick="setEorView('charts')">Charts</button>
+        <button type="button" class="toggle-btn" id="btn-eor-table" onclick="setEorView('table')">Table</button>
+      </div>"""
+        if has_eor
         else ""
     )
     bt_rarity_option_html = (
@@ -4230,6 +4846,34 @@ def generate_html_dashboard(
         if has_ncb_champ
         else ""
     )
+    ms_eor_filters_html = (
+        """
+      <div class="multiselect" id="ms-eor-variant" style="display: none;">
+        <button type="button" class="multiselect-btn" id="btn-eor-variant">
+          <span>Variant</span>
+          <span class="filter-count" id="badge-eor-variant" style="display: none;">0</span>
+        </button>
+        <div class="multiselect-menu" id="menu-eor-variant">
+          <label class="multiselect-item"><input type="checkbox" value="unstamped" /><span class="multiselect-item-label">Unstamped Promo</span></label>
+          <label class="multiselect-item"><input type="checkbox" value="open_regional" /><span class="multiselect-item-label">Open Regional</span></label>
+          <label class="multiselect-item"><input type="checkbox" value="finalist" /><span class="multiselect-item-label">Finalist</span></label>
+          <label class="multiselect-item"><input type="checkbox" value="champion" /><span class="multiselect-item-label">Champion</span></label>
+          <label class="multiselect-item"><input type="checkbox" value="reprint" /><span class="multiselect-item-label">Box Topper / Iconic Reprint</span></label>
+        </div>
+      </div>
+      <div class="multiselect" id="ms-eor-serialized" style="display: none;">
+        <button type="button" class="multiselect-btn" id="btn-eor-serialized">
+          <span>Serialized</span>
+          <span class="filter-count" id="badge-eor-serialized" style="display: none;">0</span>
+        </button>
+        <div class="multiselect-menu" id="menu-eor-serialized">
+          <label class="multiselect-item"><input type="checkbox" value="0" /><span class="multiselect-item-label">Non-Serialized</span></label>
+          <label class="multiselect-item"><input type="checkbox" value="1" /><span class="multiselect-item-label">Serialized</span></label>
+        </div>
+      </div>"""
+        if has_eor
+        else ""
+    )
 
     html_content = f"""<!DOCTYPE html>
 <html lang="en">
@@ -4240,15 +4884,16 @@ def generate_html_dashboard(
   <script>
 {_SET_STATE_JS}
     var hasNcb = {'true' if has_ncb else 'false'};
+    var hasEor = {'true' if has_eor else 'false'};
     const setViewMeta = {serialize_json_for_script(set_view_meta)};
     const snapshotTemplates = {serialize_json_for_script(snapshot_templates)};
     var initialFilterState = (function() {{
       try {{
         var raw = localStorage.getItem('wnc_iconics_filter_state');
         var parsed = raw ? JSON.parse(raw) : null;
-        return normalizeSavedFilterState(parsed, hasNcb);
+        return normalizeSavedFilterState(parsed, hasNcb, hasEor);
       }} catch (e) {{
-        return normalizeSavedFilterState(null, hasNcb);
+        return normalizeSavedFilterState(null, hasNcb, hasEor);
       }}
     }})();
     (function() {{
@@ -4258,6 +4903,11 @@ def generate_html_dashboard(
         root.classList.add('preload-ncb');
         if (initialFilterState.ncbView === 'table') {{
           root.classList.add('preload-ncb-table');
+        }}
+      }} else if (initialFilterState.set === 'eor') {{
+        root.classList.add('preload-eor');
+        if (initialFilterState.eorView === 'table') {{
+          root.classList.add('preload-eor-table');
         }}
       }} else if (initialFilterState.edition === 'comparison') {{
         root.classList.add('preload-comparison');
@@ -4296,7 +4946,7 @@ def generate_html_dashboard(
         <button type="button" class="toggle-btn active" id="btn-beta" onclick="setEdition('beta')">Beta</button>
         <button type="button" class="toggle-btn" id="btn-retail" onclick="setEdition('retail')">Retail</button>
         <button type="button" class="toggle-btn" id="btn-comparison" onclick="setEdition('comparison')">Comparison</button>
-      </div>{ncb_view_toggle_html}
+      </div>{ncb_view_toggle_html}{eor_view_toggle_html}
     </div>
 
     <div class="cluster-divider" id="divider-view"></div>
@@ -4362,7 +5012,7 @@ def generate_html_dashboard(
           <label class="multiselect-item"><input type="checkbox" value="IO" /><span class="multiselect-item-label">Iconic Other (IO)</span></label>
           <label class="multiselect-item"><input type="checkbox" value="IS" /><span class="multiselect-item-label">Iconic Secret (IS)</span></label>{bt_rarity_option_html}
         </div>
-      </div>{ms_variant_html}
+      </div>{ms_variant_html}{ms_eor_filters_html}
 
       <div class="multiselect" id="ms-ownership">
         <button type="button" class="multiselect-btn" id="btn-ownership">
@@ -4404,7 +5054,7 @@ def generate_html_dashboard(
 {_HEADER_HYDRATION_JS}
     hydrateHeaderControls();
   </script>
-{tier_sections_html}{ncb_section_html}{comp_view_html}{ncb_table_view_html}  <div id="chart-tooltip" class="chart-tooltip"></div>
+{tier_sections_html}{ncb_section_html}{eor_section_html}{comp_view_html}{ncb_table_view_html}{eor_table_view_html}  <div id="chart-tooltip" class="chart-tooltip"></div>
 
   <script>
     const totalCardCount = {total_card_count};
@@ -4412,6 +5062,7 @@ def generate_html_dashboard(
     const hasNcbChamp = {'true' if has_ncb_champ else 'false'};
     const renderedTierCodes = {serialize_json_for_script(wnc_tier_codes)};
     const renderedNcbCodes = {serialize_json_for_script(ncb_section_codes)};
+    const renderedEorCodes = {serialize_json_for_script(eor_section_codes)};
     const chartLowSeriesById = {serialize_json_for_script(chart_low_series_by_id)};
 {_CHART_GEOMETRY_JS}
 {_DASHBOARD_JS_BODY}"""
