@@ -111,12 +111,18 @@ class TestConstants(unittest.TestCase):
         self.assertEqual(normalize_rarity("Sealed"), "Sealed")
 
     def test_stamp_variants_and_expansion_aliases(self):
-        self.assertEqual(STAMP_VARIANTS, ("Brawl Champ", "Showdown Champ", "Top 4", "Judge"))
+        self.assertEqual(
+            STAMP_VARIANTS,
+            ("Brawl Champ", "Showdown Champ", "Top 4", "Judge", "Open Regional", "Finalist", "Champion"),
+        )
         self.assertEqual(normalize_stamp_variant("Brawl Champ"), "Brawl Champ")
         self.assertEqual(normalize_stamp_variant("  brawl champ "), "Brawl Champ")
         self.assertEqual(normalize_stamp_variant("SHOWDOWN CHAMP"), "Showdown Champ")
         self.assertEqual(normalize_stamp_variant("top 4"), "Top 4")
         self.assertEqual(normalize_stamp_variant("  jUdGe "), "Judge")
+        self.assertEqual(normalize_stamp_variant("open regional"), "Open Regional")
+        self.assertEqual(normalize_stamp_variant("  FiNaLiSt "), "Finalist")
+        self.assertEqual(normalize_stamp_variant("CHAMPION"), "Champion")
         # Casual notes or typos return None
         self.assertIsNone(normalize_stamp_variant("one non-foil"))
         self.assertIsNone(normalize_stamp_variant("Brawl Chmap"))

@@ -1713,13 +1713,15 @@ process.stdout.write(JSON.stringify(out));
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
         res = json.loads(proc.stdout)
 
-        clean_default = {"q": "", "o": [], "r": [], "c": [], "t": [], "s": "num", "b": "all", "statsOpen": {}}
+        clean_default = {"q": "", "o": [], "r": [], "c": [], "t": [], "ser": [], "s": "num", "b": "all", "statsOpen": {}}
         self.assertEqual(res["defFilters"], clean_default)
         self.assertEqual(res["fresh"]["set"], "wnc")
         self.assertEqual(res["fresh"]["edition"], "beta")
         self.assertEqual(res["fresh"]["ncbView"], "charts")
+        self.assertEqual(res["fresh"]["eorView"], "charts")
         self.assertEqual(res["fresh"]["lowMode"], "current")
         self.assertEqual(res["fresh"]["filtersBySet"]["ncb"], clean_default)
+        self.assertEqual(res["fresh"]["filtersBySet"]["eor"], clean_default)
 
         self.assertEqual(res["legacyFlat"]["set"], "wnc")
         self.assertEqual(res["legacyFlat"]["edition"], "comparison")
@@ -1727,7 +1729,7 @@ process.stdout.write(JSON.stringify(out));
         self.assertEqual(res["legacyFlat"]["anchor"], "l7d")
         self.assertEqual(res["legacyFlat"]["lowMode"], "all")
         self.assertEqual(res["legacyFlat"]["filtersBySet"]["wnc"], {
-            "q": "Panam", "o": ["owned"], "r": ["IL"], "c": ["Red"], "t": ["Legend"], "s": "price-desc", "b": "IL", "statsOpen": {},
+            "q": "Panam", "o": ["owned"], "r": ["IL"], "c": ["Red"], "t": ["Legend"], "ser": [], "s": "price-desc", "b": "IL", "statsOpen": {},
         })
         self.assertEqual(res["legacyFlat"]["filtersBySet"]["ncb"], clean_default)
 
@@ -1784,14 +1786,21 @@ process.stdout.write(JSON.stringify(out));
             "showClusterView",
             "showEditionToggle",
             "showNcbViewToggle",
+            "showEorViewToggle",
             "showMsRarity",
             "showMsVariant",
+            "showMsEorVariant",
+            "showMsEorSerialized",
             "showLegendTypeItem",
             "showSectionNR",
             "showSectionNRC",
+            "showSectionEOR",
+            "showSectionEORStamped",
+            "showSectionEORSerialized",
             "showWncTiers",
             "showComparisonView",
             "showNcbTableView",
+            "showEorTableView",
             "showBasisCluster",
             "sortNumLabel",
             "countDenominator",
@@ -1799,6 +1808,15 @@ process.stdout.write(JSON.stringify(out));
         for k, desc in descriptors.items():
             self.assertEqual(set(desc.keys()), expected_keys, msg=f"Key mismatch for {k}")
 
+        eor_defaults = {
+            "showEorViewToggle": False,
+            "showMsEorVariant": False,
+            "showMsEorSerialized": False,
+            "showSectionEOR": False,
+            "showSectionEORStamped": False,
+            "showSectionEORSerialized": False,
+            "showEorTableView": False,
+        }
         self.assertEqual(descriptors["wncBeta"], {
             "title": "Welcome to Night City \u2013 Iconic & Promo Price Trajectories",
             "showClusterView": True,
@@ -1815,6 +1833,7 @@ process.stdout.write(JSON.stringify(out));
             "showBasisCluster": True,
             "sortNumLabel": "Print # (B001 \u2192 B171)",
             "countDenominator": 37,
+            **eor_defaults,
         })
         self.assertEqual(descriptors["wncRetail"], {
             "title": "Welcome to Night City \u2013 Iconic & Promo Price Trajectories",
@@ -1832,6 +1851,7 @@ process.stdout.write(JSON.stringify(out));
             "showBasisCluster": True,
             "sortNumLabel": "Print # (001 \u2192 171)",
             "countDenominator": 37,
+            **eor_defaults,
         })
         self.assertEqual(descriptors["wncComparison"], {
             "title": "Welcome to Night City \u2013 Iconic & Promo Price Trajectories",
@@ -1849,6 +1869,7 @@ process.stdout.write(JSON.stringify(out));
             "showBasisCluster": False,
             "sortNumLabel": "Print # (001 \u2192 171)",
             "countDenominator": 37,
+            **eor_defaults,
         })
         expected_ncb = {
             "title": "Night City Brawl Season 1 \u2013 Nova Rare Price Trajectories",
@@ -1866,6 +1887,7 @@ process.stdout.write(JSON.stringify(out));
             "showBasisCluster": True,
             "sortNumLabel": "Print # (001 \u2192 018)",
             "countDenominator": 18,
+            **eor_defaults,
         }
         self.assertEqual(descriptors["ncbBeta"], expected_ncb)
         self.assertEqual(descriptors["ncbRetail"], expected_ncb)
@@ -1886,6 +1908,7 @@ process.stdout.write(JSON.stringify(out));
             "showBasisCluster": False,
             "sortNumLabel": "Print # (001 \u2192 018)",
             "countDenominator": 18,
+            **eor_defaults,
         })
         self.assertEqual(descriptors["ncbWithChamp"], {
             "title": "Night City Brawl Season 1 \u2013 Nova Rare Price Trajectories",
@@ -1903,6 +1926,7 @@ process.stdout.write(JSON.stringify(out));
             "showBasisCluster": True,
             "sortNumLabel": "Print # (001 \u2192 018)",
             "countDenominator": 36,
+            **eor_defaults,
         })
         self.assertEqual(descriptors["ncbWithChampTable"], {
             "title": "Night City Brawl Season 1 \u2013 Nova Rare Price Trajectories",
@@ -1920,6 +1944,7 @@ process.stdout.write(JSON.stringify(out));
             "showBasisCluster": False,
             "sortNumLabel": "Print # (001 \u2192 018)",
             "countDenominator": 36,
+            **eor_defaults,
         })
 
     def test_console_summary_76_col_width_with_box_toppers_and_ncb(self):
@@ -2280,7 +2305,7 @@ process.stdout.write(JSON.stringify(out));
             acquisitions={},
         )
         self.assertFalse(traj_unpriced["hasPrice"])
-        self.assertIsNone(traj_unpriced["currentLowPrice"])
+        self.assertEqual(traj_unpriced["currentLowPrice"], 199.99)
         self.assertEqual(traj_unpriced["lowPoints"], [])
 
     def test_generate_svg_chart_renders_low_price_endpoint_and_expands_y_axis(self):
@@ -3048,7 +3073,7 @@ process.stdout.write(JSON.stringify(out));
         html_partial = _render_ncb_table_view(trajs_partial_low)
         self.assertIn('id="total-label-NR">Total (2/3 priced)</td>', html_partial)
         self.assertIn('id="total-mkt-price-NR">$30.00</td>', html_partial)
-        self.assertIn('id="total-low-price-NR">$8.50 (1/2)</td>', html_partial)
+        self.assertIn('id="total-low-price-NR">$8.50 (1/3)</td>', html_partial)
         self.assertIn('id="total-c7d-dlr-NR">$0.00</td>', html_partial)
         self.assertIn('id="total-c7d-pct-NR">0.0%</td>', html_partial)
         self.assertIn('id="total-owned-NR">3</td>', html_partial)
@@ -3064,7 +3089,7 @@ process.stdout.write(JSON.stringify(out));
         self.assertIn("const activeTh = table.querySelector('th.sortable.sort-asc, th.sortable.sort-desc');", _DASHBOARD_JS_BODY)
         self.assertIn("if (activeCol) {", _DASHBOARD_JS_BODY)
         self.assertIn("return compareTableRowsByCol(a, b, activeCol, activeDir);", _DASHBOARD_JS_BODY)
-        self.assertIn("clearTableHeaderSorts(currentSet === 'ncb' ? ncbSectionCodes : tierCodes);", _DASHBOARD_JS_BODY)
+        self.assertIn("clearTableHeaderSorts(sortClearCodes);", _DASHBOARD_JS_BODY)
 
         node_bin = self._require_node()
         parse_num_js = "    function parseNum(" + _DASHBOARD_JS_BODY.split("    function parseNum(", 1)[1].split("    function fmtCurrency(", 1)[0]
@@ -3084,7 +3109,7 @@ const byLowAsc = [...rows].sort((a, b) => context.compareTableRowsByCol(a, b, 'l
 const byPctDescTieNum = [...rows].sort((a, b) => context.compareTableRowsByCol(a, b, 'c7d_pct', -1)).map(r => r.dataset.num);
 process.stdout.write(JSON.stringify({{ byLowAsc, byPctDescTieNum }}));
 """
-        proc = subprocess.run([node_bin, "-e", driver], capture_output=True, text=True, encoding="utf-8")
+        proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
         res = json.loads(proc.stdout)
         self.assertEqual(res["byLowAsc"], ["011", "002", "015"])
@@ -3375,7 +3400,7 @@ const wncComparison = runScenario({{
 
 process.stdout.write(JSON.stringify({{ ncbFiltered, wncRetailUnfiltered, wncComparison }}));
 """
-        proc = subprocess.run([node_bin, "-e", driver], capture_output=True, text=True, encoding="utf-8")
+        proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
         res = json.loads(proc.stdout)
 
@@ -3514,7 +3539,7 @@ const overlapCurrent = context.computeLowModeChartGeometry([20.0, 34.0, 34.0], [
 
 process.stdout.write(JSON.stringify({{ currentGeom, allGeom, allContiguous, hideGeom, overlapCurrent }}));
 """
-        proc = subprocess.run([node_bin, "-e", driver], capture_output=True, text=True, encoding="utf-8")
+        proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(proc.returncode, 0, msg=proc.stderr)
         res = json.loads(proc.stdout)
 
@@ -3650,6 +3675,338 @@ process.stdout.write(JSON.stringify({{ currentGeom, allGeom, allContiguous, hide
                 load_validated_collection_rows(str(typo_csv))
             self.assertEqual(stderr_buf.getvalue().count("Brawl Champion"), 1)
             self.assertIn("Unrecognized CardNexus tags", stderr_buf.getvalue())
+
+
+class TestEdgerunnerOpenSeason1(unittest.TestCase):
+    def _build_eor_fixture(self, tmp_path: Path):
+        catalog = {
+            "_groups": {
+                "24845": {"name": "Welcome to Night City - Beta"},
+                "24855": {"name": "Welcome to Night City - Retail"},
+                "24883": {"name": "Edgerunner Open Season 1"},
+            },
+            "101": {
+                "productId": 101,
+                "name": "Adam Smasher",
+                "groupName": "Welcome to Night City - Beta",
+                "printNumber": "B141",
+                "rarity": "IL",
+                "color": "Red",
+                "cardType": "Legend",
+            },
+            "102": {
+                "productId": 102,
+                "name": "Adam Smasher",
+                "groupName": "Welcome to Night City - Retail",
+                "printNumber": "141",
+                "rarity": "IL",
+                "color": "Red",
+                "cardType": "Legend",
+            },
+            "718538": {
+                "productId": 718538,
+                "name": "Royce - Don't Call Me Simon",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "001",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Unit",
+            },
+            "718541": {
+                "productId": 718541,
+                "name": "Industrial Assembly",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "004",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Program",
+            },
+            "739591": {
+                "productId": 739591,
+                "name": "Industrial Assembly (Open Regional)",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "008",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Program",
+            },
+            "718545": {
+                "productId": 718545,
+                "name": "Dexter DeShawn - Off the Grid",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "012",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Legend",
+            },
+            "739605": {
+                "productId": 739605,
+                "name": "Dexter DeShawn - Off the Grid (Finalist)",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "020",
+                "rarity": "NR",
+                "color": None,
+                "cardType": None,
+            },
+            "739607": {
+                "productId": 739607,
+                "name": "Dexter DeShawn - Off the Grid (Champion)",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "024",
+                "rarity": "NR",
+                "color": None,
+                "cardType": None,
+            },
+            "739095": {
+                "productId": 739095,
+                "name": "Lucyna Kushinada - Fresh Beginnings (Serialized)",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "028",
+                "rarity": "NR",
+                "color": "Blue",
+                "cardType": "Legend",
+            },
+            "718556": {
+                "productId": 718556,
+                "name": "Evelyn Parker - Beautiful Enigma",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "049",
+                "rarity": "NR",
+                "color": "Blue",
+                "cardType": "Legend",
+            },
+            "739585": {
+                "productId": 739585,
+                "name": "Guts - Rebecca's Carnage",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "055",
+                "rarity": "NR",
+                "color": None,
+                "cardType": None,
+            },
+        }
+        cards_file = tmp_path / "cards.json"
+        cards_file.write_text(json.dumps(catalog), encoding="utf-8")
+        prices_dir = tmp_path / "prices"
+        prices_dir.mkdir(exist_ok=True)
+        (prices_dir / "2026-12-10.json").write_text(
+            json.dumps({
+                "date": "2026-12-10",
+                "prices": {
+                    "101": {"Foil": {"marketPrice": 120.0}},
+                    "102": {"Foil": {"marketPrice": 80.0}},
+                    "718541": {"Foil": {"marketPrice": 28.0, "lowPrice": 25.0}},
+                },
+            }),
+            encoding="utf-8",
+        )
+        (prices_dir / "2026-12-27.json").write_text(
+            json.dumps({
+                "date": "2026-12-27",
+                "prices": {
+                    "101": {"Foil": {"marketPrice": 125.0}},
+                    "102": {"Foil": {"marketPrice": 82.0}},
+                    "718538": {"Foil": {"marketPrice": 40.49, "lowPrice": 45.60}},
+                    "718541": {"Foil": {"marketPrice": 31.06, "lowPrice": 27.98}},
+                    "739591": {"Foil": {"marketPrice": None, "lowPrice": 849.99}},
+                    "718545": {"Foil": {"marketPrice": 157.00, "lowPrice": 79.99}},
+                    "739095": {"Foil": {"marketPrice": None, "lowPrice": 29999.99}},
+                },
+            }),
+            encoding="utf-8",
+        )
+        return cards_file, prices_dir
+
+    def test_load_eor_cards_classification_inheritance_ownership_and_warnings(self):
+        from tracker.iconics import load_eor_cards
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            col_csv = tmp_path / "col.csv"
+            col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Industrial Assembly,Edgerunner Open Season 1,004,Foil,1,"2026-12-20: 1",""\n'
+                'Industrial Assembly,Edgerunner Open Season 1,004,Foil,1,"2026-12-21: 1","Open Regional"\n'
+                'Industrial Assembly (Open Regional),Edgerunner Open Season 1,008,Foil,1,"2026-12-22: 1",""\n'
+                'Industrial Assembly (Open Regional),Edgerunner Open Season 1,008,Foil,1,"2026-12-23: 1","Open Regional"\n'
+                'Royce - Don\'t Call Me Simon,Edgerunner Open Season 1,001,Foil,1,"2026-12-20: 1","Open Regional"\n'
+                'Evelyn Parker - Beautiful Enigma,Edgerunner Open Season 1,049,Standard,1,"2026-12-20: 1",""\n',
+                encoding="utf-8",
+            )
+            stderr_buf = io.StringIO()
+            with patch("sys.stderr", stderr_buf):
+                eor_cards = load_eor_cards(
+                    cards_path=cards_file,
+                    prices_dir=prices_dir,
+                    collection_path=str(col_csv),
+                )
+            stderr_txt = stderr_buf.getvalue()
+            by_num = {c.print_number: c for c in eor_cards}
+
+            self.assertEqual(by_num["004"].category, "EOR")
+            self.assertEqual(by_num["004"].owned, 1)
+            self.assertFalse(by_num["004"].is_serialized)
+            self.assertEqual(by_num["004"].eor_variant, "unstamped")
+
+            self.assertEqual(by_num["008"].category, "EOR-STAMPED")
+            self.assertEqual(by_num["008"].variant, "Open Regional")
+            self.assertEqual(by_num["008"].eor_variant, "open_regional")
+            self.assertEqual(by_num["008"].base_print_number, "004")
+            self.assertEqual(by_num["008"].owned, 3)
+
+            # Metadata inherited from base #012 for Finalist (#020) and Champion (#024)
+            self.assertEqual(by_num["020"].color, "Red")
+            self.assertEqual(by_num["020"].card_type, "Legend")
+            self.assertEqual(by_num["020"].valid_finish, "Foil")
+            self.assertEqual(by_num["024"].color, "Red")
+            self.assertEqual(by_num["024"].card_type, "Legend")
+            self.assertEqual(by_num["024"].valid_finish, "Foil")
+
+            # #028 and #049 are Serialized; #028 is unstamped promo, #049 is reprint
+            self.assertEqual(by_num["028"].category, "EOR-SERIALIZED")
+            self.assertTrue(by_num["028"].is_serialized)
+            self.assertEqual(by_num["028"].eor_variant, "unstamped")
+            self.assertEqual(by_num["049"].category, "EOR-SERIALIZED")
+            self.assertTrue(by_num["049"].is_serialized)
+            self.assertEqual(by_num["049"].eor_variant, "reprint")
+            self.assertEqual(by_num["049"].valid_finish, "Foil")
+            self.assertEqual(by_num["049"].owned, 0)
+
+            # #055 has Champion stamp override and Gear null-only fallback
+            self.assertEqual(by_num["055"].category, "EOR-STAMPED")
+            self.assertEqual(by_num["055"].variant, "Champion")
+            self.assertEqual(by_num["055"].eor_variant, "champion")
+            self.assertFalse(by_num["055"].is_serialized)
+            self.assertEqual(by_num["055"].card_type, "Gear")
+            self.assertIsNone(by_num["055"].color)
+
+            # Unmatched stamp tag warning on #001 + finish mismatch warning on #049
+            self.assertIn("#001 has stamp tag 'Open Regional'", stderr_txt)
+            self.assertIn("#049 has finish 'Standard' but card is Foil-only", stderr_txt)
+
+    def test_load_eor_cards_unknown_print_number_raises(self):
+        from tracker.iconics import load_eor_cards
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            catalog = json.loads(cards_file.read_text(encoding="utf-8"))
+            catalog["999999"] = {
+                "productId": 999999,
+                "name": "Future Mystery Card",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "099",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Unit",
+            }
+            cards_file.write_text(json.dumps(catalog), encoding="utf-8")
+            with self.assertRaises(ValueError) as ctx:
+                load_eor_cards(cards_path=cards_file, prices_dir=prices_dir, collection_path=None)
+            self.assertIn("Unrecognized print number '099'", str(ctx.exception))
+
+    def test_eor_console_summary_html_dashboard_and_js_state(self):
+        from tracker.iconics_html import _SET_STATE_JS
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            col_csv = tmp_path / "col.csv"
+            col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n"
+                'Industrial Assembly,Edgerunner Open Season 1,004,Foil,1,"2026-12-20: 1",""\n'
+                'Industrial Assembly,Edgerunner Open Season 1,004,Foil,1,"2026-12-21: 1","Open Regional"\n',
+                encoding="utf-8",
+            )
+            out_html = tmp_path / "sets.html"
+            with patch("tracker.iconics.REPO_ROOT", tmp_path):
+                rc, summary = run_iconics_comparison(
+                    output_path=str(out_html),
+                    collection_path=str(col_csv),
+                    cards_path=cards_file,
+                    prices_dir=prices_dir,
+                    database_path="",
+                )
+            self.assertEqual(rc, 0)
+            self.assertLessEqual(max(len(line) for line in summary.splitlines()), 76)
+            self.assertIn("Edgerunner Open S1: Nova Rares", summary)
+            self.assertIn("Edgerunner Open S1: Stamped", summary)
+            self.assertIn("Edgerunner Open S1: Serialized", summary)
+            self.assertIn("Set (0/4 priced):   N/A", summary)
+
+            html_text = out_html.read_text(encoding="utf-8")
+            self.assertIn('id="btn-set-eor"', html_text)
+            self.assertIn('id="section-EOR"', html_text)
+            self.assertIn('id="section-EOR-STAMPED"', html_text)
+            self.assertIn('id="section-EOR-SERIALIZED"', html_text)
+            self.assertIn('id="view-eor-table"', html_text)
+            self.assertIn('id="ms-eor-variant"', html_text)
+            self.assertIn('id="ms-eor-serialized"', html_text)
+            self.assertIn("2026-12-27 to 2026-12-27", html_text)
+            # Active lowPrice asks render even when marketPrice is None
+            self.assertIn("Current TCG Low (excl. shipping): $849.99", html_text)
+            self.assertIn('id="total-low-price-EOR-STAMPED">$849.99 (1/4)</td>', html_text)
+            self.assertIn('id="total-low-price-EOR-SERIALIZED">$29999.99 (1/2)</td>', html_text)
+
+            node_bin = shutil.which("node")
+            if node_bin:
+                state_js = json.dumps(_SET_STATE_JS)
+                driver = f"""
+const vm = require('vm');
+const ctx = {{}};
+vm.createContext(ctx);
+vm.runInContext({state_js}, ctx);
+const meta = {{
+  totalCardCount: 1,
+  wncRetailCardCount: 1,
+  ncbCardCount: 0,
+  ncbChampCardCount: 0,
+  eorBaseCardCount: 11,
+  eorStampedCardCount: 17,
+  eorSerializedCardCount: 11,
+  eorRangeLabel: '001 \\u2192 055'
+}};
+const s0 = ctx.normalizeSavedFilterState({{
+  set: 'eor',
+  edition: 'beta',
+  ncbView: 'charts',
+  eorView: 'table',
+  anchor: 'acq',
+  lowMode: 'current',
+  filtersBySet: {{
+    wnc: ctx.defaultSetFilters(),
+    ncb: ctx.defaultSetFilters(),
+    eor: {{ q: 'Muamar', o: [], r: ['open_regional'], c: [], t: [], ser: ['0'], s: 'num', b: 'all', statsOpen: {{ 'EOR-STAMPED': false }} }}
+  }}
+}}, true, true);
+const clampedNoEor = ctx.normalizeSavedFilterState(s0, true, false);
+const backToWnc = ctx.switchSetFilterState(s0, 'wnc', s0.filtersBySet.eor, true, true);
+const toggled = ctx.applySetTierStatsToggle(s0, 'eor', 'EOR', false, true, true);
+const descCharts = ctx.computeSetViewState('eor', 'beta', meta, 'charts', 'charts');
+const descTable = ctx.computeSetViewState('eor', 'beta', meta, 'charts', 'table');
+process.stdout.write(JSON.stringify({{ s0, clampedNoEor, backToWnc, toggled, descCharts, descTable }}));
+"""
+                proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+                js_res = json.loads(proc.stdout)
+                self.assertEqual(js_res["s0"]["set"], "eor")
+                self.assertEqual(js_res["s0"]["eorView"], "table")
+                self.assertEqual(js_res["s0"]["filtersBySet"]["eor"]["r"], ["open_regional"])
+                self.assertEqual(js_res["s0"]["filtersBySet"]["eor"]["ser"], ["0"])
+                self.assertEqual(js_res["clampedNoEor"]["set"], "wnc")
+                self.assertEqual(js_res["backToWnc"]["set"], "wnc")
+                self.assertEqual(js_res["backToWnc"]["filtersBySet"]["eor"]["r"], ["open_regional"])
+                self.assertEqual(js_res["toggled"]["filtersBySet"]["eor"]["statsOpen"], {"EOR-STAMPED": False, "EOR": False})
+                self.assertTrue(js_res["descCharts"]["showSectionEOR"])
+                self.assertTrue(js_res["descCharts"]["showSectionEORStamped"])
+                self.assertTrue(js_res["descCharts"]["showSectionEORSerialized"])
+                self.assertTrue(js_res["descCharts"]["showMsEorVariant"])
+                self.assertTrue(js_res["descCharts"]["showMsEorSerialized"])
+                self.assertTrue(js_res["descCharts"]["showLegendTypeItem"])
+                self.assertEqual(js_res["descCharts"]["countDenominator"], 39)
+                self.assertTrue(js_res["descTable"]["showEorTableView"])
+                self.assertFalse(js_res["descTable"]["showSectionEOR"])
 
 
 if __name__ == "__main__":

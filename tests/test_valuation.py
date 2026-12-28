@@ -2480,6 +2480,120 @@ class TestPortfolioValuation(unittest.TestCase):
         self.assertEqual(meta[key], (735296, None))
         self.assertIsNone(snaps[key])
 
+    def test_eor_stamped_tags_resolve_to_catalog_entry_and_non_eor_champion_clears_fallback(self):
+        catalog = {
+            "_groups": {
+                "24883": {"name": "Edgerunner Open Season 1"},
+                "24884": {"name": "Night City Brawl Season 1"},
+            },
+            "718541": {
+                "productId": 718541,
+                "name": "Industrial Assembly",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "004",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Program",
+            },
+            "739591": {
+                "productId": 739591,
+                "name": "Industrial Assembly (Open Regional)",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "008",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Program",
+            },
+            "718545": {
+                "productId": 718545,
+                "name": "Dexter DeShawn - Off the Grid",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "012",
+                "rarity": "NR",
+                "color": "Red",
+                "cardType": "Legend",
+            },
+            "739605": {
+                "productId": 739605,
+                "name": "Dexter DeShawn - Off the Grid (Finalist)",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "020",
+                "rarity": "NR",
+                "color": None,
+                "cardType": None,
+            },
+            "739607": {
+                "productId": 739607,
+                "name": "Dexter DeShawn - Off the Grid (Champion)",
+                "groupName": "Edgerunner Open Season 1",
+                "printNumber": "024",
+                "rarity": "NR",
+                "color": None,
+                "cardType": None,
+            },
+            "719698": {
+                "productId": 719698,
+                "name": "Maman Brigitte - Spirit of Death",
+                "groupName": "Night City Brawl Season 1",
+                "printNumber": "015",
+                "rarity": "NR",
+                "color": "Blue",
+                "cardType": "Unit",
+            },
+        }
+        cards_file = os.path.join(self.temp_dir.name, "cards.json")
+        with open(cards_file, "w", encoding="utf-8") as f:
+            json.dump(catalog, f)
+        with open(os.path.join(self.cache_dir, "2026-12-27.json"), "w", encoding="utf-8") as f:
+            json.dump({"date": "2026-12-27", "prices": {}}, f)
+
+        _, indexes = load_price_catalog(self.cache_dir, "2026-12-27")
+        cases = [
+            ("Industrial Assembly", "Edgerunner Open Season 1", "004", "Open Regional", 739591, "008", "Red", "Program"),
+            ("Dexter DeShawn - Off the Grid", "Edgerunner Open Season 1", "012", "Finalist", 739605, "020", "Red", "Legend"),
+            ("Dexter DeShawn - Off the Grid", "Edgerunner Open Season 1", "012", "Champion", 739607, "024", "Red", "Legend"),
+        ]
+        for name, exp, base_pnum, tag, exp_pid, exp_pnum, exp_color, exp_type in cases:
+            prod, ctx, _dkey, matched, _label = match_collection_item(
+                {
+                    "name": name,
+                    "expansion": exp,
+                    "printNumber": base_pnum,
+                    "finish": "Foil",
+                    "totalQtyOwned": 1,
+                    "price": 50.0,
+                    "variant": tag,
+                },
+                indexes,
+                "2026-12-27",
+            )
+            self.assertTrue(matched)
+            self.assertEqual(prod["productId"], exp_pid)
+            self.assertEqual(ctx.print_number, exp_pnum)
+            self.assertIsNone(ctx.variant)
+            self.assertEqual(ctx.fallback_price, 0.0)
+            self.assertEqual(ctx.color, exp_color)
+            self.assertEqual(ctx.card_type, exp_type)
+            self.assertEqual(ctx.card_key, f"{exp}::{exp_pnum}::Foil::2026-12-27")
+
+        # Non-EOR Champion tag does not match EOR products and safely clears fallback_price
+        _prod, ctx_other, _dkey, matched_other, _label = match_collection_item(
+            {
+                "name": "Maman Brigitte - Spirit of Death",
+                "expansion": "Night City Brawl Season 1",
+                "printNumber": "015",
+                "finish": "Foil",
+                "totalQtyOwned": 1,
+                "price": 12.0,
+                "variant": "Champion",
+            },
+            indexes,
+            "2026-12-27",
+        )
+        self.assertFalse(matched_other)
+        self.assertEqual(ctx_other.fallback_price, 0.0)
+        self.assertEqual(ctx_other.variant, "Champion")
+
 
 class TestReportFormatting(unittest.TestCase):
 

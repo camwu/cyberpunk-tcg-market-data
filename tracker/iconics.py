@@ -18,6 +18,7 @@ from tracker.constants import (
     REPO_CARDS_FILE,
     REPO_PRICES_DIR,
     REPO_DATA_DIR,
+    EOR_S1_GROUP,
 )
 from tracker.config import load_config
 from tracker.iconics_common import (
@@ -35,6 +36,23 @@ WNC_BT_BETA_GROUP = "Box Toppers - Beta"
 WNC_BT_RETAIL_GROUP = "Box Toppers - Retail"
 NCB_S1_GROUP = "Night City Brawl Season 1"
 NCB_BRAWL_CHAMP_VARIANT = "Brawl Champ"
+
+EOR_SEC_BASE = "EOR"
+EOR_SEC_STAMPED = "EOR-STAMPED"
+EOR_SEC_SERIALIZED = "EOR-SERIALIZED"
+
+_EOR_STAMP_SUFFIXES: Tuple[str, ...] = ("Open Regional", "Finalist", "Champion")
+_EOR_STAMPED_OVERRIDE_MAP: Dict[str, str] = {"055": "Champion"}
+_EOR_BASE_PRINT_NUMBERS: Set[str] = {
+    "001", "002", "003", "004", "005", "006", "007",
+    "012", "013", "014", "015",
+}
+_EOR_SERIALIZED_REPRINT_PRINT_NUMBERS: Set[str] = {
+    "034", "038", "040", "041", "044", "047", "048", "049", "050", "053",
+}
+_EOR_METADATA_FALLBACKS: Dict[str, Dict[str, str]] = {
+    "055": {"cardType": "Gear"},
+}
 
 TIER_MAP: Dict[str, str] = {
     "IL": "Legends",
@@ -85,6 +103,10 @@ class PromoSetCard:
     card_type: Optional[str] = None
     expansion: str = NCB_S1_GROUP
     variant: Optional[str] = None
+    category: Optional[str] = None
+    base_print_number: Optional[str] = None
+    is_serialized: bool = False
+    eor_variant: Optional[str] = None
 
 
 @dataclass
@@ -881,6 +903,209 @@ def load_ncb_champ_cards(
     return champ_cards
 
 
+def _classify_eor_card(print_number: str, raw_name: str) -> Tuple[str, Optional[str], bool, str]:
+    """
+    Classifies an Edgerunner Open Season 1 card into (section, stamp_variant, is_serialized, eor_variant).
+    Raises ValueError for unrecognized unstamped print numbers.
+    """
+    name_stripped = (raw_name or "").strip()
+    name_lower = name_stripped.lower()
+    for suffix in _EOR_STAMP_SUFFIXES:
+        token = f" ({suffix.lower()})"
+        if name_lower.endswith(token):
+            return EOR_SEC_STAMPED, suffix, False, suffix.lower().replace(" ", "_")
+
+    override_stamp = _EOR_STAMPED_OVERRIDE_MAP.get(print_number)
+    if override_stamp:
+        return EOR_SEC_STAMPED, override_stamp, False, override_stamp.lower().replace(" ", "_")
+
+    if name_lower.endswith(" (serialized)"):
+        return EOR_SEC_SERIALIZED, None, True, "unstamped"
+
+    if print_number in _EOR_SERIALIZED_REPRINT_PRINT_NUMBERS:
+        return EOR_SEC_SERIALIZED, None, True, "reprint"
+
+    if print_number in _EOR_BASE_PRINT_NUMBERS:
+        return EOR_SEC_BASE, None, False, "unstamped"
+
+    raise ValueError(
+        f"Unrecognized print number '{print_number}' in {EOR_S1_GROUP}: '{name_stripped}'"
+    )
+
+
+def _strip_eor_variant_suffix(raw_name: str, stamp_variant: Optional[str]) -> str:
+    """Strips a trailing ' (<stamp_variant>)' suffix from an EOR card name."""
+    name_stripped = (raw_name or "").strip()
+    if not stamp_variant:
+        return name_stripped
+    suffix = f" ({stamp_variant})"
+    if name_stripped.lower().endswith(suffix.lower()):
+        return name_stripped[: -len(suffix)].strip()
+    return name_stripped
+
+
+def load_eor_cards(
+    cards_path: Path = REPO_CARDS_FILE,
+    prices_dir: Path = REPO_PRICES_DIR,
+    collection_path: Optional[str] = None,
+    validated_rows: Optional[List[ValidatedCollectionRow]] = None,
+    catalog_context: Optional[CatalogContext] = None,
+) -> List[PromoSetCard]:
+    """
+    Loads Edgerunner Open Season 1 Nova Rare cards split across EOR, EOR-STAMPED, and EOR-SERIALIZED.
+    Inherits missing metadata for stamped variants, applies null-only fallbacks for #055,
+    aggregates ownership across direct untagged, direct tagged, and tagged base rows,
+    and warns on unmatched EOR stamp tags. Returns [] when no EOR cards exist in catalog.
+    """
+    ctx = _resolve_catalog_context(catalog_context, cards_path, prices_dir)
+    card_items = ctx.card_items
+    latest_prices = ctx.latest_prices
+    historical_files = ctx.historical_files
+    snapshot_cache = ctx.snapshot_cache
+
+    eor_raw_cards: List[Tuple[str, dict]] = []
+    base_by_raw_name: Dict[str, List[Tuple[str, dict]]] = {}
+    base_by_sanitized_name: Dict[str, List[Tuple[str, dict]]] = {}
+
+    for c in card_items:
+        if c.get("groupName") != EOR_S1_GROUP:
+            continue
+        pnum = str(c.get("printNumber") or "").strip()
+        if not pnum:
+            continue
+        raw_rarity = str(c.get("rarity") or "").strip()
+        raw_name = (c.get("name") or "").strip()
+        card_name = sanitize_card_name(raw_name)
+        if raw_rarity not in _NOVA_RARE_RAW_RARITIES:
+            raise ValueError(
+                f"Unrecognized rarity '{raw_rarity}' in {EOR_S1_GROUP} for #{pnum} '{card_name}'"
+            )
+        eor_raw_cards.append((pnum, c))
+        section_check, stamp_check, is_ser_check, _ = _classify_eor_card(pnum, raw_name)
+        if section_check == EOR_SEC_BASE and not stamp_check and not is_ser_check:
+            if raw_name:
+                base_by_raw_name.setdefault(raw_name.lower(), []).append((pnum, c))
+            san_key = card_name.lower()
+            if san_key:
+                base_by_sanitized_name.setdefault(san_key, []).append((pnum, c))
+
+    if not eor_raw_cards:
+        return []
+
+    eor_raw_cards.sort(key=lambda item: (int(item[0]) if item[0].isdigit() else 9999, item[0]))
+
+    classified_entries: List[Tuple[str, dict, str, Optional[str], bool, str, Optional[str], Optional[dict]]] = []
+    for pnum, c in eor_raw_cards:
+        raw_name = (c.get("name") or "").strip()
+        section, stamp_variant, is_serialized, eor_variant = _classify_eor_card(pnum, raw_name)
+        base_pnum: Optional[str] = None
+        base_c: Optional[dict] = None
+        if section == EOR_SEC_STAMPED and stamp_variant:
+            base_name = _strip_eor_variant_suffix(raw_name, stamp_variant)
+            if base_name.lower() != raw_name.lower():
+                matches = base_by_raw_name.get(base_name.lower())
+                if not matches:
+                    matches = base_by_sanitized_name.get(sanitize_card_name(base_name).lower())
+                if matches:
+                    if len(matches) > 1:
+                        raise ValueError(
+                            f"Ambiguous base match in {EOR_S1_GROUP} for #{pnum} '{sanitize_card_name(raw_name)}'"
+                        )
+                    base_pnum, base_c = matches[0]
+        classified_entries.append(
+            (pnum, c, section, stamp_variant, is_serialized, eor_variant, base_pnum, base_c)
+        )
+
+    expected_finishes: Dict[Tuple[str, str], str] = {}
+    valid_finishes: Dict[Tuple[str, Optional[int]], str] = {}
+    for pnum, c, _section, _stamp, _is_ser, _eor_var, base_pnum, base_c in classified_entries:
+        display_name = sanitize_card_name(c.get("name") or "")
+        pid = c.get("productId")
+        valid_finish = _resolve_product_finish_or_none(
+            pid,
+            f"{EOR_S1_GROUP} #{pnum} '{display_name}'",
+            latest_prices,
+            historical_files,
+            snapshot_cache,
+        )
+        if valid_finish is None:
+            base_finish = None
+            if base_c is not None and base_c.get("productId"):
+                base_display = sanitize_card_name(base_c.get("name") or "")
+                base_finish = _resolve_product_finish_or_none(
+                    base_c.get("productId"),
+                    f"{EOR_S1_GROUP} #{base_pnum} '{base_display}'",
+                    latest_prices,
+                    historical_files,
+                    snapshot_cache,
+                )
+            valid_finish = base_finish or "Foil"
+        valid_finishes[(pnum, pid)] = valid_finish
+        expected_finishes[(EOR_S1_GROUP, pnum)] = valid_finish
+
+    all_eor_counts, _col_name, _col_mtime = _collect_owned_counts_by_variant(
+        collection_path=collection_path,
+        validated_rows=validated_rows,
+        expected_finishes=expected_finishes,
+        matched_expansions={EOR_S1_GROUP},
+        target_variant=None,
+    )
+
+    consumed_variant_keys: Set[Tuple[str, str, str, str]] = set()
+    eor_cards: List[PromoSetCard] = []
+    for pnum, c, section, stamp_variant, is_serialized, eor_variant, base_pnum, base_c in classified_entries:
+        display_name = sanitize_card_name(c.get("name") or "")
+        pid = c.get("productId")
+        valid_finish = valid_finishes[(pnum, pid)]
+        price = resolve_card_price_unbounded(pid, valid_finish, latest_prices, historical_files, snapshot_cache)
+
+        fallback_meta = _EOR_METADATA_FALLBACKS.get(pnum, {})
+        color = c.get("color") or (base_c.get("color") if base_c else None) or fallback_meta.get("color")
+        card_type = c.get("cardType") or (base_c.get("cardType") if base_c else None) or fallback_meta.get("cardType")
+
+        owned = all_eor_counts.get((EOR_S1_GROUP, pnum, valid_finish, ""), 0)
+        if section == EOR_SEC_STAMPED and stamp_variant:
+            direct_tag_key = (EOR_S1_GROUP, pnum, valid_finish, stamp_variant)
+            if direct_tag_key in all_eor_counts:
+                owned += all_eor_counts[direct_tag_key]
+                consumed_variant_keys.add(direct_tag_key)
+            if base_pnum and base_pnum != pnum:
+                base_tag_key = (EOR_S1_GROUP, base_pnum, valid_finish, stamp_variant)
+                if base_tag_key in all_eor_counts:
+                    owned += all_eor_counts[base_tag_key]
+                    consumed_variant_keys.add(base_tag_key)
+
+        eor_cards.append(
+            PromoSetCard(
+                print_number=pnum,
+                card_name=display_name,
+                rarity="Nova Rare",
+                valid_finish=valid_finish,
+                product_id=pid,
+                price=price,
+                owned=owned,
+                color=color,
+                card_type=card_type,
+                expansion=EOR_S1_GROUP,
+                variant=stamp_variant,
+                category=section,
+                base_print_number=base_pnum,
+                is_serialized=is_serialized,
+                eor_variant=eor_variant,
+            )
+        )
+
+    for (exp, pnum, _fin, var_key), qty in sorted(all_eor_counts.items()):
+        if exp == EOR_S1_GROUP and var_key and qty > 0 and (exp, pnum, _fin, var_key) not in consumed_variant_keys:
+            print(
+                f"Warning: {EOR_S1_GROUP} #{pnum} has stamp tag '{var_key}' ({qty} card(s)) "
+                "with no matching stamped catalog card. Excluding from EOR counts.",
+                file=sys.stderr,
+            )
+
+    return eor_cards
+
+
 def build_tier_summary(name: str, pairs_subset: List[IconicCardPair]) -> TierSummary:
     """
     Builds paired-subset summary metrics for a tier.
@@ -990,6 +1215,7 @@ def format_console_summary(
     collection_mtime_date: Optional[str] = None,
     ncb_cards: Optional[List[PromoSetCard]] = None,
     ncb_champ_cards: Optional[List[PromoSetCard]] = None,
+    eor_cards: Optional[List[PromoSetCard]] = None,
 ) -> str:
     """Renders the approved uncrowded 76-character console summary."""
     total_pairs_count = len(pairs)
@@ -1060,6 +1286,17 @@ def format_console_summary(
     if ncb_champ_cards:
         _append_promo_summary_block(lines, "Night City Brawl S1: Brawl Champ", ncb_champ_cards)
 
+    if eor_cards:
+        eor_base = [c for c in eor_cards if c.category == EOR_SEC_BASE]
+        eor_stamped = [c for c in eor_cards if c.category == EOR_SEC_STAMPED]
+        eor_serialized = [c for c in eor_cards if c.category == EOR_SEC_SERIALIZED]
+        if eor_base:
+            _append_promo_summary_block(lines, "Edgerunner Open S1: Nova Rares", eor_base)
+        if eor_stamped:
+            _append_promo_summary_block(lines, "Edgerunner Open S1: Stamped", eor_stamped)
+        if eor_serialized:
+            _append_promo_summary_block(lines, "Edgerunner Open S1: Serialized", eor_serialized)
+
     lines.append("")
     if collection_name and collection_mtime_date:
         lines.append(f"Collection: {collection_name} (modified {collection_mtime_date})")
@@ -1127,6 +1364,13 @@ def run_iconics_comparison(
         validated_rows=validated_rows,
         catalog_context=catalog_context,
     )
+    eor_cards = load_eor_cards(
+        cards_path=cards_path,
+        prices_dir=prices_dir,
+        collection_path=collection_path,
+        validated_rows=validated_rows,
+        catalog_context=catalog_context,
+    )
 
     tier_order = ["Legends", "Others", "Secrets", "Box Toppers"]
     tier_summaries: List[TierSummary] = []
@@ -1144,6 +1388,7 @@ def run_iconics_comparison(
         validated_rows=validated_rows,
         ncb_cards=ncb_cards,
         ncb_champ_cards=ncb_champ_cards,
+        eor_cards=eor_cards,
     )
 
     summary_text = format_console_summary(
@@ -1154,6 +1399,7 @@ def run_iconics_comparison(
         collection_mtime_date=col_mtime,
         ncb_cards=ncb_cards,
         ncb_champ_cards=ncb_champ_cards,
+        eor_cards=eor_cards,
     )
 
     pointer_file = os.path.join(str(REPO_ROOT), ".latest_sets_report")

@@ -8,6 +8,8 @@ REPO_PRICES_DIR: Path = REPO_ROOT / "prices"
 REPO_CARDS_FILE: Path = REPO_ROOT / "cards.json"
 REPO_DATA_DIR: Path = REPO_ROOT / "data"
 
+EOR_S1_GROUP: str = "Edgerunner Open Season 1"
+
 USER_AGENT: str = "CyberpunkTCGMarketTracker/1.0"
 
 CACHE_TTL_24H_SECONDS: int = 86400
@@ -58,6 +60,9 @@ STAMP_VARIANTS: tuple[str, ...] = (
     "Showdown Champ",
     "Top 4",
     "Judge",
+    "Open Regional",
+    "Finalist",
+    "Champion",
 )
 
 STAMP_VARIANT_MAP: dict[str, str] = {
