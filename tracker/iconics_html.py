@@ -1450,7 +1450,7 @@ _DASHBOARD_CSS = """    :root {
       border: 1px solid var(--card-border);
       color: var(--text-muted);
       font-size: 12px;
-      font-family: var(--font-mono);
+      font-family: inherit;
       padding: 4px 10px;
       border-radius: 6px;
       cursor: pointer;
