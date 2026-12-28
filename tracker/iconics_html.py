@@ -110,6 +110,7 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
         eorView: 'charts',
         anchor: 'acq',
         lowMode: 'current',
+        cardsCollapsed: false,
         filtersBySet: {
           wnc: defaultSetFilters(),
           ncb: defaultSetFilters(),
@@ -122,6 +123,7 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
       var eorV = (saved.eorView === 'table' || saved.eorView === 'charts') ? saved.eorView : 'charts';
       var anc = (saved.anchor === 'lifetime' || saved.anchor === 'acq' || saved.anchor === 'l7d') ? saved.anchor : 'acq';
       var lm = _normalizeLowMode(saved.lowMode);
+      var cc = Boolean(saved.cardsCollapsed);
       if (saved.filtersBySet && typeof saved.filtersBySet === 'object') {
         var activeSet = _resolveAllowedSet(saved.set, allowNcb, allowEor);
         return {
@@ -131,6 +133,7 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
           eorView: eorV,
           anchor: anc,
           lowMode: lm,
+          cardsCollapsed: cc,
           filtersBySet: {
             wnc: _normalizeFilterObj(saved.filtersBySet.wnc),
             ncb: _normalizeFilterObj(saved.filtersBySet.ncb),
@@ -145,6 +148,7 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
         eorView: eorV,
         anchor: anc,
         lowMode: lm,
+        cardsCollapsed: cc,
         filtersBySet: {
           wnc: _normalizeFilterObj(saved),
           ncb: defaultSetFilters(),
@@ -178,6 +182,7 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
         eorView: normalized.eorView,
         anchor: normalized.anchor,
         lowMode: normalized.lowMode,
+        cardsCollapsed: normalized.cardsCollapsed,
         filtersBySet: {
           wnc: nextWnc,
           ncb: nextNcb,
@@ -208,6 +213,7 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
         eorView: normalized.eorView,
         anchor: normalized.anchor,
         lowMode: normalized.lowMode,
+        cardsCollapsed: normalized.cardsCollapsed,
         filtersBySet: {
           wnc: nextWnc,
           ncb: nextNcb,
@@ -1345,6 +1351,29 @@ _DASHBOARD_CSS = """    :root {
       color: var(--accent);
       border-color: var(--card-border);
     }
+    .cards-toggle-btn {
+      background: #0d1117;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      line-height: 1.2;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      box-sizing: border-box;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .cards-toggle-btn:hover { color: var(--text); }
+    .cards-toggle-btn.active {
+      background: #21262d;
+      color: var(--accent);
+      border-color: var(--accent);
+    }
     .toggle-btn[data-tooltip]::after {
       content: attr(data-tooltip);
       position: absolute;
@@ -1374,6 +1403,18 @@ _DASHBOARD_CSS = """    :root {
       visibility: visible;
     }
     .tier-section { margin-bottom: 36px; }
+    .tier-section.is-cards-collapsed { margin-bottom: 12px; }
+    .tier-section.is-cards-collapsed .tier-header {
+      position: static;
+      transform: none !important;
+      margin-bottom: 0;
+    }
+    .tier-section.is-cards-collapsed .tier-grid { display: none; }
+    .tier-section.is-cards-collapsed .tier-stats-tab {
+      cursor: default;
+      opacity: 1;
+    }
+    .tier-section.is-cards-collapsed .tier-stats-tab .stats-arrow { display: none; }
     .tier-header {
       position: sticky;
       top: var(--sticky-nav-height, 128px);
@@ -1854,6 +1895,10 @@ _DASHBOARD_CSS = """    :root {
         gap: 8px;
         min-height: auto;
       }
+      .tier-stats-group {
+        max-width: 100%;
+        overflow-x: auto;
+      }
     }
     .comparison-view {
       max-width: 1180px;
@@ -2081,7 +2126,8 @@ _DASHBOARD_CSS = """    :root {
     html.preload-comparison #cluster-basis,
     html.preload-comparison #cluster-basis + .cluster-divider,
     html.preload-comparison #cluster-low,
-    html.preload-comparison #divider-low { display: none !important; }
+    html.preload-comparison #divider-low,
+    html.preload-comparison #btn-toggle-cards { display: none !important; }
     html.preload-comparison #btn-beta { background: transparent !important; color: var(--text-muted) !important; border-color: transparent !important; }
     html.preload-comparison #btn-comparison { background: var(--card-bg) !important; color: var(--accent) !important; border-color: var(--card-border) !important; }
     html.preload-comparison #meta-snapshots,
@@ -2101,7 +2147,8 @@ _DASHBOARD_CSS = """    :root {
     html.preload-ncb #ms-rarity,
     html.preload-ncb #type-item-legend { display: none !important; }
     html.preload-ncb #cluster-view,
-    html.preload-ncb #ncb-view-toggle { display: inline-flex !important; }
+    html.preload-ncb #ncb-view-toggle,
+    html.preload-ncb #btn-toggle-cards { display: inline-flex !important; }
     html.preload-ncb #divider-view,
     html.preload-ncb #divider-low,
     html.preload-ncb #section-NR,
@@ -2119,6 +2166,7 @@ _DASHBOARD_CSS = """    :root {
     html.preload-ncb-table #cluster-basis + .cluster-divider,
     html.preload-ncb-table #cluster-low,
     html.preload-ncb-table #divider-low,
+    html.preload-ncb-table #btn-toggle-cards,
     html.preload-ncb-table #meta-snapshots,
     html.preload-ncb-table #chart-legend { display: none !important; }
     html.preload-ncb-table #view-ncb-table { display: block !important; }
@@ -2137,7 +2185,8 @@ _DASHBOARD_CSS = """    :root {
     html.preload-eor #ms-rarity,
     html.preload-eor #ms-variant { display: none !important; }
     html.preload-eor #cluster-view,
-    html.preload-eor #eor-view-toggle { display: inline-flex !important; }
+    html.preload-eor #eor-view-toggle,
+    html.preload-eor #btn-toggle-cards { display: inline-flex !important; }
     html.preload-eor #divider-view,
     html.preload-eor #divider-low,
     html.preload-eor #section-EOR,
@@ -2159,6 +2208,7 @@ _DASHBOARD_CSS = """    :root {
     html.preload-eor-table #cluster-basis + .cluster-divider,
     html.preload-eor-table #cluster-low,
     html.preload-eor-table #divider-low,
+    html.preload-eor-table #btn-toggle-cards,
     html.preload-eor-table #meta-snapshots,
     html.preload-eor-table #chart-legend { display: none !important; }
     html.preload-eor-table #view-eor-table { display: block !important; }
@@ -2168,6 +2218,12 @@ _DASHBOARD_CSS = """    :root {
     html.preload-anchor-l7d #btn-anchor-acq { background: transparent !important; color: var(--text-muted) !important; border-color: transparent !important; }
     html.preload-anchor-lifetime #btn-anchor-lifetime,
     html.preload-anchor-l7d #btn-anchor-l7d { background: var(--card-bg) !important; color: var(--accent) !important; border-color: var(--card-border) !important; }
+    html.preload-cards-collapsed .tier-section { margin-bottom: 12px; }
+    html.preload-cards-collapsed .tier-header { position: static; transform: none !important; margin-bottom: 0; }
+    html.preload-cards-collapsed .tier-grid { display: none !important; }
+    html.preload-cards-collapsed .tier-stats-tab { cursor: default; opacity: 1; }
+    html.preload-cards-collapsed .tier-stats-tab .stats-arrow { display: none; }
+    html.preload-cards-collapsed #chart-legend { display: none !important; }
     html.preload-hydrating *,
     html.preload-hydrating *::before,
     html.preload-hydrating *::after { transition: none !important; }
@@ -2263,7 +2319,15 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
       }
     }
 
-    function applyHeaderFromDescriptor(desc, activeSet, activeEdition, activeNcbView, activeEorView) {
+    function applyCardsCollapsedButton(collapsed) {
+      const btn = document.getElementById('btn-toggle-cards');
+      if (!btn) return;
+      const isCollapsed = Boolean(collapsed);
+      btn.classList.toggle('active', isCollapsed);
+      btn.setAttribute('aria-pressed', isCollapsed ? 'true' : 'false');
+    }
+
+    function applyHeaderFromDescriptor(desc, activeSet, activeEdition, activeNcbView, activeEorView, cardsCollapsed = false) {
       const titleEl = document.getElementById('dashboard-title');
       if (titleEl) titleEl.textContent = desc.title;
       document.title = desc.title;
@@ -2308,12 +2372,14 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
       const dBasis = cBasis ? cBasis.nextElementSibling : null;
       const cLow = document.getElementById('cluster-low');
       const dLow = document.getElementById('divider-low');
+      const toggleCardsBtn = document.getElementById('btn-toggle-cards');
 
       if (cView) cView.style.display = desc.showClusterView ? 'inline-flex' : 'none';
       if (dView) dView.style.display = desc.showClusterView ? 'block' : 'none';
       if (edToggle) edToggle.style.display = desc.showEditionToggle ? 'inline-flex' : 'none';
       if (ncbToggle) ncbToggle.style.display = desc.showNcbViewToggle ? 'inline-flex' : 'none';
       if (eorToggle) eorToggle.style.display = desc.showEorViewToggle ? 'inline-flex' : 'none';
+      if (toggleCardsBtn) toggleCardsBtn.style.display = desc.showBasisCluster ? 'inline-flex' : 'none';
       if (rarityMs) rarityMs.style.display = desc.showMsRarity ? '' : 'none';
       if (variantMs) variantMs.style.display = desc.showMsVariant ? 'inline-block' : 'none';
       if (eorVariantMs) eorVariantMs.style.display = desc.showMsEorVariant ? 'inline-block' : 'none';
@@ -2333,6 +2399,7 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
 
       const metaEl = document.getElementById('meta-snapshots');
       const legendEl = document.getElementById('chart-legend');
+      const hideLegendForSummary = Boolean(cardsCollapsed);
       const templates = (typeof snapshotTemplates !== 'undefined' && snapshotTemplates) ? snapshotTemplates : {};
       if (activeSet === 'ncb') {
         if (targetNcbView === 'table') {
@@ -2343,7 +2410,7 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
             metaEl.style.display = 'block';
             metaEl.textContent = templates.ncb || '';
           }
-          if (legendEl) legendEl.style.display = 'flex';
+          if (legendEl) legendEl.style.display = hideLegendForSummary ? 'none' : 'flex';
         }
       } else if (activeSet === 'eor') {
         if (targetEorView === 'table') {
@@ -2354,7 +2421,7 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
             metaEl.style.display = 'block';
             metaEl.textContent = templates.eor || '';
           }
-          if (legendEl) legendEl.style.display = 'flex';
+          if (legendEl) legendEl.style.display = hideLegendForSummary ? 'none' : 'flex';
         }
       } else if (activeEdition === 'comparison') {
         if (metaEl) metaEl.style.display = 'none';
@@ -2364,7 +2431,7 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
           metaEl.style.display = 'block';
           metaEl.textContent = activeEdition === 'retail' ? (templates.retail || '') : (templates.beta || '');
         }
-        if (legendEl) legendEl.style.display = 'flex';
+        if (legendEl) legendEl.style.display = hideLegendForSummary ? 'none' : 'flex';
       }
     }
 
@@ -2409,7 +2476,9 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
           );
       const meta = (typeof setViewMeta !== 'undefined' && setViewMeta) ? setViewMeta : {};
       const desc = computeSetViewState(state.set, state.edition, meta, state.ncbView, state.eorView);
-      applyHeaderFromDescriptor(desc, state.set, state.edition, state.ncbView, state.eorView);
+      const isCardsCollapsed = Boolean(state.cardsCollapsed);
+      applyHeaderFromDescriptor(desc, state.set, state.edition, state.ncbView, state.eorView, isCardsCollapsed);
+      applyCardsCollapsedButton(isCardsCollapsed);
       applyAnchorButtons(state.anchor);
       applyLowModeControls(state.lowMode);
       const filterObj = (state.filtersBySet && state.filtersBySet[state.set]) || defaultSetFilters();
@@ -2424,7 +2493,7 @@ _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', '
         countEl.textContent = `Showing ${unfilteredVisible} of ${desc.countDenominator} cards`;
       }
       document.documentElement.classList.remove('preload-header-pending');
-      if (!hasActive) {
+      if (!hasActive && !(isCardsCollapsed && desc.showBasisCluster)) {
         document.documentElement.classList.remove('preload-count-pending');
       }
       syncStickyNavHeight();
@@ -2531,6 +2600,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     let currentEorView = activeSetState.eorView || 'charts';
     let currentAnchor = activeSetState.anchor;
     let currentLowMode = activeSetState.lowMode || 'current';
+    let currentCardsCollapsed = Boolean(activeSetState.cardsCollapsed);
     let activePricedSetTier = (activeSetState.filtersBySet[currentSet] && activeSetState.filtersBySet[currentSet].b) || 'all';
     const btnSetWnc = document.getElementById('btn-set-wnc');
     const btnSetNcb = document.getElementById('btn-set-ncb');
@@ -2885,10 +2955,14 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     function applyStatsOpenForCurrentSet(statsOpenMap) {
       const targetCodes = currentSet === 'ncb' ? ncbSectionCodes : (currentSet === 'eor' ? eorSectionCodes : tierCodes);
       const isWideViewport = window.innerWidth >= 768;
-      targetCodes.forEach(code => applyTierStatsOpen(code, resolveTierStatsOpen(statsOpenMap, code, isWideViewport)));
+      targetCodes.forEach(code => {
+        const isOpen = currentCardsCollapsed ? true : resolveTierStatsOpen(statsOpenMap, code, isWideViewport);
+        applyTierStatsOpen(code, isOpen);
+      });
     }
 
     function toggleTierStats(code) {
+      if (currentCardsCollapsed) return;
       const group = document.getElementById(`stats-group-${code}`);
       const activeBox = (code === 'NR' || code === 'NRC')
         ? document.getElementById(`stats-ncb-${code}`)
@@ -2903,6 +2977,36 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       // Persist statsOpen before saveState(), which merges live DOM controls via readOutgoingControls().
       activeSetState = applySetTierStatsToggle(activeSetState, currentSet, code, isHidden, allowNcb, allowEor);
       saveState();
+    }
+
+    function applyCardsCollapsedDom(collapsed) {
+      const isCollapsed = Boolean(collapsed);
+      applyCardsCollapsedButton(isCollapsed);
+      document.querySelectorAll('.tier-section').forEach(sec => {
+        sec.classList.toggle('is-cards-collapsed', isCollapsed);
+      });
+      document.querySelectorAll('.tier-stats-tab').forEach(tab => {
+        tab.disabled = isCollapsed;
+        if (isCollapsed) tab.setAttribute('aria-disabled', 'true');
+        else tab.removeAttribute('aria-disabled');
+      });
+    }
+
+    function applyCardsCollapsed(collapsed, save = true) {
+      currentCardsCollapsed = Boolean(collapsed);
+      activeSetState.cardsCollapsed = currentCardsCollapsed;
+      applyCardsCollapsedDom(currentCardsCollapsed);
+      const desc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView, currentEorView);
+      applyViewDescriptor(desc);
+      const currentFilters = (activeSetState.filtersBySet && activeSetState.filtersBySet[currentSet]) || defaultSetFilters();
+      applyStatsOpenForCurrentSet(currentFilters.statsOpen);
+      applyFilters();
+      if (typeof syncStickyNavHeight === 'function') syncStickyNavHeight();
+      if (save) saveState();
+    }
+
+    function toggleCardsCollapsed() {
+      applyCardsCollapsed(!currentCardsCollapsed, true);
     }
 
     multiselectCategories.forEach(cat => {
@@ -2969,6 +3073,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
         activeSetState.eorView = currentEorView;
         activeSetState.anchor = currentAnchor;
         activeSetState.lowMode = currentLowMode;
+        activeSetState.cardsCollapsed = currentCardsCollapsed;
         activeSetState.filtersBySet[currentSet] = readOutgoingControls();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(activeSetState));
       } catch (err) {
@@ -3017,7 +3122,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     }
 
     function applyViewDescriptor(desc) {
-      applyHeaderFromDescriptor(desc, currentSet, currentEdition, currentNcbView, currentEorView);
+      applyHeaderFromDescriptor(desc, currentSet, currentEdition, currentNcbView, currentEorView, currentCardsCollapsed);
       if (compView) compView.style.display = desc.showComparisonView ? 'block' : 'none';
       if (ncbTableView) ncbTableView.style.display = desc.showNcbTableView ? 'block' : 'none';
       if (eorTableView) eorTableView.style.display = desc.showEorTableView ? 'block' : 'none';
@@ -3409,7 +3514,10 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       multiselectCategories.forEach(cat => updateBadge(cat));
 
       const viewDesc = computeSetViewState(currentSet, currentEdition, setViewMeta, currentNcbView, currentEorView);
+      const isSummaryMode = (typeof currentCardsCollapsed !== 'undefined') && Boolean(currentCardsCollapsed) && viewDesc.showBasisCluster;
       let totalVisible = 0;
+      let totalActiveSections = 0;
+      let visibleSummarySections = 0;
 
       if (currentSet === 'ncb') {
         if (sectionEOR) sectionEOR.style.display = 'none';
@@ -3428,6 +3536,13 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
             if (!sectionElem || !gridElem) return;
 
             const tiles = Array.from(gridElem.getElementsByClassName('card-tile'));
+            if (isSummaryMode) {
+              if (tiles.length > 0) totalActiveSections++;
+              const sectionInScope = tiles.some(tile => tileMatchesFilters(tile, '', r, [], [], [], []));
+              sectionElem.style.display = sectionInScope ? 'block' : 'none';
+              if (sectionInScope) visibleSummarySections++;
+              return;
+            }
             let sectionVisible = 0;
             tiles.forEach(tile => {
               if (tileMatchesFilters(tile, q, r, c, t, o, [])) {
@@ -3460,6 +3575,13 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
             if (!sectionElem || !gridElem) return;
 
             const tiles = Array.from(gridElem.getElementsByClassName('card-tile'));
+            if (isSummaryMode) {
+              if (tiles.length > 0) totalActiveSections++;
+              const sectionInScope = tiles.some(tile => tileMatchesFilters(tile, '', r, [], [], [], ser));
+              sectionElem.style.display = sectionInScope ? 'block' : 'none';
+              if (sectionInScope) visibleSummarySections++;
+              return;
+            }
             let sectionVisible = 0;
             tiles.forEach(tile => {
               if (tileMatchesFilters(tile, q, r, c, t, o, ser)) {
@@ -3611,6 +3733,14 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
             if (!sectionElem || !gridElem) return;
 
             const tiles = Array.from(gridElem.getElementsByClassName('card-tile'));
+            const activeTiles = tiles.filter(tile => tile.dataset.edition === currentEdition);
+            if (isSummaryMode) {
+              if (activeTiles.length > 0) totalActiveSections++;
+              const sectionInScope = activeTiles.some(tile => tileMatchesFilters(tile, '', r, [], [], [], []));
+              sectionElem.style.display = sectionInScope ? 'block' : 'none';
+              if (sectionInScope) visibleSummarySections++;
+              return;
+            }
             let sectionVisible = 0;
 
             tiles.forEach(tile => {
@@ -3631,18 +3761,21 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
 
             sectionElem.style.display = sectionVisible > 0 ? 'block' : 'none';
 
-            const activeTiles = tiles.filter(tile => tile.dataset.edition === currentEdition);
             sortCardTiles(activeTiles, sort);
             activeTiles.forEach(tile => gridElem.appendChild(tile));
           });
         }
       }
 
-      countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
+      if (isSummaryMode) {
+        countDisplay.textContent = `Showing ${visibleSummarySections} of ${totalActiveSections} sections`;
+      } else {
+        countDisplay.textContent = `Showing ${totalVisible} of ${viewDesc.countDenominator} cards`;
+      }
       const hasActiveFilters = Boolean(q || r.length > 0 || ser.length > 0 || c.length > 0 || t.length > 0 || o.length > 0);
       const resetBtn = document.getElementById('btn-reset-filters');
       if (resetBtn) resetBtn.classList.toggle('is-active', hasActiveFilters);
-      syncEmptyFilterState(totalVisible, hasActiveFilters);
+      syncEmptyFilterState(isSummaryMode ? visibleSummarySections : totalVisible, hasActiveFilters);
       if (typeof syncTierHeaderStickyBounds === 'function') syncTierHeaderStickyBounds();
     }
 
@@ -3721,7 +3854,9 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
       currentEorView = activeSetState.eorView || 'charts';
       currentAnchor = activeSetState.anchor;
       currentLowMode = activeSetState.lowMode || 'current';
+      currentCardsCollapsed = Boolean(activeSetState.cardsCollapsed);
       applyControlsFromFilterObj(activeSetState.filtersBySet[currentSet]);
+      applyCardsCollapsedDom(currentCardsCollapsed);
       setActiveSet(currentSet, false);
       setAnchor(currentAnchor, false);
       if (currentLowMode !== 'current') {
@@ -3739,6 +3874,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
         'preload-eor-table',
         'preload-anchor-lifetime',
         'preload-anchor-l7d',
+        'preload-cards-collapsed',
         'preload-header-pending',
         'preload-count-pending'
       );
@@ -3767,7 +3903,7 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
 
     function syncTierHeaderStickyBounds() {
       const allHeaders = tierCodes.concat(ncbSectionCodes, eorSectionCodes);
-      if ((currentSet === 'wnc' && currentEdition === 'comparison') || (currentSet === 'ncb' && currentNcbView === 'table') || (currentSet === 'eor' && currentEorView === 'table')) {
+      if (currentCardsCollapsed || (currentSet === 'wnc' && currentEdition === 'comparison') || (currentSet === 'ncb' && currentNcbView === 'table') || (currentSet === 'eor' && currentEorView === 'table')) {
         allHeaders.forEach(code => {
           const h = document.getElementById(`header-${code}`);
           if (h) h.style.transform = '';
@@ -4939,6 +5075,9 @@ def generate_html_dashboard(
       }} else if (initialFilterState.anchor === 'l7d') {{
         root.classList.add('preload-anchor-l7d');
       }}
+      if (initialFilterState.cardsCollapsed) {{
+        root.classList.add('preload-cards-collapsed');
+      }}
     }})();
   </script>
   <style>
@@ -4967,6 +5106,7 @@ def generate_html_dashboard(
         <button type="button" class="toggle-btn" id="btn-retail" onclick="setEdition('retail')">Retail</button>
         <button type="button" class="toggle-btn" id="btn-comparison" onclick="setEdition('comparison')">Comparison</button>
       </div>{ncb_view_toggle_html}{eor_view_toggle_html}
+      <button type="button" id="btn-toggle-cards" class="cards-toggle-btn" onclick="toggleCardsCollapsed()" aria-pressed="false" title="Show section summary stats without card tiles">Summary</button>
     </div>
 
     <div class="cluster-divider" id="divider-view"></div>

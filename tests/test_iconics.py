@@ -4643,6 +4643,564 @@ process.stdout.write(JSON.stringify({{ results, eorSerNoMatch }}));
         self.assertTrue(js_res["eorSerNoMatch"]["resetActive"])
         self.assertTrue(js_res["eorSerNoMatch"]["count"].startswith("Showing 0 of "))
 
+    def test_summary_mode_html_preload_and_node_vm(self):
+        from tracker.iconics_html import _DASHBOARD_JS_BODY, _HEADER_HYDRATION_JS, _SET_STATE_JS
+
+        # 1. Verify rendered HTML markup, typography, and preload CSS ordering.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            col_csv = tmp_path / "col.csv"
+            col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n",
+                encoding="utf-8",
+            )
+            out_html = tmp_path / "summary_dashboard.html"
+            with patch("tracker.iconics.REPO_ROOT", tmp_path):
+                rc, _ = run_iconics_comparison(
+                    output_path=str(out_html),
+                    collection_path=str(col_csv),
+                    cards_path=cards_file,
+                    prices_dir=prices_dir,
+                    database_path="",
+                )
+            self.assertEqual(rc, 0)
+            html_text = out_html.read_text(encoding="utf-8")
+            self.assertIn(
+                '<button type="button" id="btn-toggle-cards" class="cards-toggle-btn" onclick="toggleCardsCollapsed()" aria-pressed="false" title="Show section summary stats without card tiles">Summary</button>',
+                html_text,
+            )
+            self.assertIn("initialFilterState.cardsCollapsed", html_text)
+            self.assertIn("preload-cards-collapsed", html_text)
+            cards_btn_css = html_text.split(".cards-toggle-btn {", 1)[1].split("}", 1)[0]
+            self.assertIn("font-family: inherit;", cards_btn_css)
+            self.assertLess(
+                html_text.index("html.preload-ncb #btn-toggle-cards"),
+                html_text.index("html.preload-ncb-table #btn-toggle-cards"),
+            )
+            self.assertLess(
+                html_text.index("html.preload-eor #btn-toggle-cards"),
+                html_text.index("html.preload-eor-table #btn-toggle-cards"),
+            )
+            self.assertLess(
+                html_text.index("html.preload-ncb #chart-legend"),
+                html_text.index("html.preload-cards-collapsed #chart-legend"),
+            )
+            self.assertLess(
+                html_text.index("html.preload-eor #chart-legend"),
+                html_text.index("html.preload-cards-collapsed #chart-legend"),
+            )
+            self.assertLess(
+                html_text.index("html.preload-cards-collapsed #chart-legend"),
+                html_text.index("html.preload-hydrating *"),
+            )
+
+        # 2. Execute state, hydration, and runtime summary-mode behavior under Node vm.
+        node_bin = _require_node(self)
+        stats_and_cards_js = (
+            "    function applyTierStatsOpen("
+            + _DASHBOARD_JS_BODY.split("    function applyTierStatsOpen(", 1)[1].split("    multiselectCategories.forEach", 1)[0]
+        )
+        persistence_js = (
+            "    function readOutgoingControls("
+            + _DASHBOARD_JS_BODY.split("    function readOutgoingControls(", 1)[1].split("    function setAnchor(", 1)[0]
+        )
+        view_nav_js = (
+            "    function applyViewDescriptor("
+            + _DASHBOARD_JS_BODY.split("    function applyViewDescriptor(", 1)[1].split("    function positionChartTooltip(", 1)[0]
+        )
+        tile_match_js = (
+            "    function tileMatchesFilters("
+            + _DASHBOARD_JS_BODY.split("    function tileMatchesFilters(", 1)[1].split("    function sortCardTiles(", 1)[0]
+        )
+        promo_tbl_js = (
+            "    function _applyPromoTableFilters("
+            + _DASHBOARD_JS_BODY.split("    function _applyPromoTableFilters(", 1)[1].split("    function onFilterChange(", 1)[0]
+        )
+        sticky_js = (
+            "    function syncTierHeaderStickyBounds("
+            + _DASHBOARD_JS_BODY.split("    function syncTierHeaderStickyBounds(", 1)[1].split("    window.addEventListener(", 1)[0]
+        )
+        init_filters_js = (
+            "    function initFilters("
+            + _DASHBOARD_JS_BODY.split("    function initFilters(", 1)[1].split("    document.querySelectorAll('.comp-table th.sortable')", 1)[0]
+        )
+
+        state_js = json.dumps(_SET_STATE_JS)
+        header_js = json.dumps(_HEADER_HYDRATION_JS)
+        runtime_js = json.dumps(
+            stats_and_cards_js + "\n" + persistence_js + "\n" + view_nav_js + "\n"
+            + tile_match_js + "\n" + promo_tbl_js + "\n" + sticky_js + "\n" + init_filters_js
+        )
+        driver = f"""
+const vm = require('vm');
+
+function makeClassList(initial) {{
+  const set = new Set(initial || []);
+  return {{
+    add: (...cls) => cls.forEach(c => set.add(c)),
+    remove: (...cls) => cls.forEach(c => set.delete(c)),
+    toggle: (c, force) => {{
+      const next = force === undefined ? !set.has(c) : Boolean(force);
+      if (next) set.add(c); else set.delete(c);
+      return next;
+    }},
+    contains: (c) => set.has(c),
+    toArray: () => Array.from(set)
+  }};
+}}
+function makeEl(id, extra) {{
+  const attrs = {{}};
+  return Object.assign({{
+    id, textContent: '', innerHTML: '', value: '', placeholder: '', disabled: false,
+    style: {{ display: '' }},
+    classList: makeClassList([]),
+    previousElementSibling: null, nextElementSibling: null,
+    offsetHeight: 120,
+    setAttribute: (k, v) => {{ attrs[k] = String(v); }},
+    getAttribute: (k) => (k in attrs ? attrs[k] : null),
+    removeAttribute: (k) => {{ delete attrs[k]; }},
+    getBoundingClientRect: () => ({{ top: 10 }}),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getElementsByClassName: () => [],
+    appendChild: () => {{}}
+  }}, extra || {{}});
+}}
+
+// A. _SET_STATE_JS checks
+const stateCtx = {{}};
+vm.createContext(stateCtx);
+vm.runInContext({state_js}, stateCtx);
+const fresh = stateCtx.normalizeSavedFilterState(null, true, true);
+const truthyState = stateCtx.normalizeSavedFilterState({{ set: 'wnc', cardsCollapsed: 1, filtersBySet: {{ wnc: stateCtx.defaultSetFilters(), ncb: stateCtx.defaultSetFilters(), eor: stateCtx.defaultSetFilters() }} }}, true, true);
+const falsyState = stateCtx.normalizeSavedFilterState({{ set: 'wnc', cardsCollapsed: 0, filtersBySet: {{ wnc: stateCtx.defaultSetFilters(), ncb: stateCtx.defaultSetFilters(), eor: stateCtx.defaultSetFilters() }} }}, true, true);
+const switchedState = stateCtx.switchSetFilterState(truthyState, 'ncb', truthyState.filtersBySet.wnc, true, true);
+const statsToggledState = stateCtx.applySetTierStatsToggle(truthyState, 'wnc', 'IL', false, true, true);
+
+// B. _HEADER_HYDRATION_JS checks
+const meta = {{
+  totalCardCount: 2, wncRetailCardCount: 2,
+  ncbCardCount: 1, ncbChampCardCount: 1, hasNcbChamp: true,
+  eorBaseCardCount: 1, eorStampedCardCount: 1, eorSerializedCardCount: 1,
+  wncBetaRangeLabel: 'B001 \\u2192 B141', wncRetailRangeLabel: '001 \\u2192 141',
+  ncbRangeLabel: '001 \\u2192 001', eorRangeLabel: '004 \\u2192 028'
+}};
+function runHydration(saved) {{
+  const rootClasses = makeClassList(['preload-hydrating', 'preload-header-pending', 'preload-count-pending']);
+  const els = {{
+    'dashboard-title': makeEl('dashboard-title'),
+    'btn-toggle-cards': makeEl('btn-toggle-cards'),
+    'meta-snapshots': makeEl('meta-snapshots'),
+    'chart-legend': makeEl('chart-legend'),
+    'count-display': makeEl('count-display'),
+    'search-input': makeEl('search-input'),
+    'sort-select': makeEl('sort-select'),
+    'btn-reset-filters': makeEl('btn-reset-filters'),
+    'cluster-basis': makeEl('cluster-basis'),
+    'cluster-low': makeEl('cluster-low'),
+    'divider-low': makeEl('divider-low'),
+  }};
+  const hCtx = {{
+    hasNcb: true, hasEor: true, setViewMeta: meta,
+    snapshotTemplates: {{ beta: 'b', retail: 'r', ncb: 'n', eor: 'e' }},
+    document: {{
+      title: '',
+      documentElement: {{ classList: rootClasses, style: {{ setProperty: () => {{}} }} }},
+      getElementById: (id) => els[id] || null,
+      querySelector: () => makeEl('sticky-nav'),
+      querySelectorAll: () => []
+    }}
+  }};
+  vm.createContext(hCtx);
+  vm.runInContext({state_js}, hCtx);
+  hCtx.initialFilterState = hCtx.normalizeSavedFilterState(Object.assign({{
+    filtersBySet: {{ wnc: hCtx.defaultSetFilters(), ncb: hCtx.defaultSetFilters(), eor: hCtx.defaultSetFilters() }}
+  }}, saved), true, true);
+  vm.runInContext({header_js} + "\\nhydrateHeaderControls();", hCtx);
+  return {{
+    btnDisplay: els['btn-toggle-cards'].style.display,
+    btnActive: els['btn-toggle-cards'].classList.contains('active'),
+    btnPressed: els['btn-toggle-cards'].getAttribute('aria-pressed'),
+    legendDisplay: els['chart-legend'].style.display,
+    metaDisplay: els['meta-snapshots'].style.display,
+    countPending: rootClasses.contains('preload-count-pending'),
+  }};
+}}
+const hydChartCollapsed = runHydration({{ set: 'wnc', edition: 'beta', cardsCollapsed: true }});
+const hydChartExpanded = runHydration({{ set: 'wnc', edition: 'beta', cardsCollapsed: false }});
+const hydComp = runHydration({{ set: 'wnc', edition: 'comparison', cardsCollapsed: true }});
+const hydNcbTable = runHydration({{ set: 'ncb', ncbView: 'table', cardsCollapsed: true }});
+const hydEorTable = runHydration({{ set: 'eor', eorView: 'table', cardsCollapsed: true }});
+
+// C. Full runtime JS checks
+const storage = {{}};
+const checkboxes = {{
+  color: [], type: [],
+  rarity: [{{ value: 'IL', checked: false }}, {{ value: 'IO', checked: false }}, {{ value: 'IS', checked: false }}],
+  variant: [{{ value: 'NR', checked: false }}, {{ value: 'NRC', checked: false }}],
+  'eor-variant': [{{ value: 'unstamped', checked: false }}, {{ value: 'open_regional', checked: false }}],
+  'eor-serialized': [{{ value: '0', checked: false }}, {{ value: '1', checked: false }}],
+  ownership: [{{ value: 'owned', checked: false }}, {{ value: 'unowned', checked: false }}],
+}};
+const allCodes = ['IL', 'IO', 'IS', 'NR', 'NRC', 'EOR', 'EOR-STAMPED', 'EOR-SERIALIZED'];
+const sectionEls = {{}};
+const headerEls = {{}};
+const gridEls = {{}};
+const statsGroupEls = {{}};
+const statsTabEls = {{}};
+const statsBoxEls = {{}};
+const makeTile = (edition, name, num, rarity, color, type, ownedQty, eorVariant, serialized) => ({{
+  style: {{ display: '' }},
+  dataset: {{ edition, name, num, rarity, color, type, ownedQty: String(ownedQty), eorVariant: eorVariant || 'unstamped', serialized: serialized || '0' }}
+}});
+const tilesByCode = {{
+  IL: [makeTile('beta', 'smasher', 'B141', 'IL', 'Red', 'Legend', 1)],
+  IO: [makeTile('beta', 'panam', 'B101', 'IO', 'Green', 'Unit', 1)],
+  IS: [],
+  NR: [makeTile('ncb', 'chrome', '001', 'NR', 'Blue', 'Program', 1)],
+  NRC: [makeTile('ncb', 'champ', '001', 'NRC', 'Blue', 'Program', 0)],
+  EOR: [makeTile('eor', 'industrial', '004', 'EOR', 'Red', 'Program', 1, 'unstamped', '0')],
+  'EOR-STAMPED': [makeTile('eor', 'industrial or', '008', 'EOR-STAMPED', 'Red', 'Program', 0, 'open_regional', '0')],
+  'EOR-SERIALIZED': [makeTile('eor', 'lucyna', '028', 'EOR-SERIALIZED', 'Blue', 'Legend', 0, 'unstamped', '1')],
+}};
+allCodes.forEach(code => {{
+  sectionEls[code] = makeEl(`section-${{code}}`);
+  headerEls[code] = makeEl(`header-${{code}}`, {{ style: {{ display: '', transform: 'translateY(-40px)' }} }});
+  gridEls[code] = makeEl(`grid-${{code}}`, {{
+    getElementsByClassName: () => tilesByCode[code] || [],
+    querySelectorAll: () => tilesByCode[code] || [],
+  }});
+  statsGroupEls[code] = makeEl(`stats-group-${{code}}`);
+  statsTabEls[code] = makeEl(`btn-stats-${{code}}`);
+  if (code === 'NR' || code === 'NRC') {{
+    statsBoxEls[`stats-ncb-${{code}}`] = makeEl(`stats-ncb-${{code}}`);
+  }} else if (code.startsWith('EOR')) {{
+    statsBoxEls[`stats-eor-${{code}}`] = makeEl(`stats-eor-${{code}}`);
+  }} else {{
+    statsBoxEls[`stats-beta-${{code}}`] = makeEl(`stats-beta-${{code}}`);
+    statsBoxEls[`stats-retail-${{code}}`] = makeEl(`stats-retail-${{code}}`, {{ style: {{ display: 'none' }} }});
+  }}
+}});
+const btnToggleCards = makeEl('btn-toggle-cards');
+const chartLegendEl = makeEl('chart-legend');
+const metaEl = makeEl('meta-snapshots');
+const searchEl = makeEl('search-input');
+const sortEl = makeEl('sort-select', {{ value: 'num-asc', querySelector: () => makeEl('sort-num-opt') }});
+const countEl = makeEl('count-display');
+const resetBtn = makeEl('btn-reset-filters');
+const emptyEl = makeEl('empty-filter-state');
+const allEls = {{
+  'btn-toggle-cards': btnToggleCards,
+  'chart-legend': chartLegendEl,
+  'meta-snapshots': metaEl,
+  'search-input': searchEl,
+  'sort-select': sortEl,
+  'count-display': countEl,
+  'btn-reset-filters': resetBtn,
+  'empty-filter-state': emptyEl,
+  'dashboard-title': makeEl('dashboard-title'),
+}};
+Object.keys(checkboxes).forEach(cat => {{
+  allEls[`menu-${{cat}}`] = makeEl(`menu-${{cat}}`, {{
+    querySelectorAll: (sel) => sel.includes(':checked') ? checkboxes[cat].filter(b => b.checked) : checkboxes[cat]
+  }});
+}});
+allCodes.forEach(code => {{
+  allEls[`section-${{code}}`] = sectionEls[code];
+  allEls[`header-${{code}}`] = headerEls[code];
+  allEls[`grid-${{code}}`] = gridEls[code];
+  allEls[`stats-group-${{code}}`] = statsGroupEls[code];
+  allEls[`btn-stats-${{code}}`] = statsTabEls[code];
+}});
+Object.keys(statsBoxEls).forEach(k => {{ allEls[k] = statsBoxEls[k]; }});
+
+const rRootClasses = makeClassList([]);
+const rCtx = {{
+  allowNcb: true, allowEor: true, setViewMeta: meta,
+  snapshotTemplates: {{ beta: 'b', retail: 'r', ncb: 'n', eor: 'e' }},
+  STORAGE_KEY: 'wnc_iconics_filter_state',
+  currentSet: 'wnc', currentEdition: 'beta', currentNcbView: 'charts', currentEorView: 'charts',
+  currentAnchor: 'acq', currentLowMode: 'current', currentCardsCollapsed: false,
+  activePricedSetTier: 'all',
+  tierCodes: ['IL', 'IO', 'IS'], ncbSectionCodes: ['NR', 'NRC'], eorSectionCodes: ['EOR', 'EOR-STAMPED', 'EOR-SERIALIZED'],
+  multiselectCategories: Object.keys(checkboxes),
+  compView: null, ncbTableView: null, eorTableView: null,
+  sectionNR: sectionEls.NR, sectionNRC: sectionEls.NRC,
+  sectionEOR: sectionEls.EOR, sectionEORStamped: sectionEls['EOR-STAMPED'], sectionEORSerialized: sectionEls['EOR-SERIALIZED'],
+  btnComparison: null, btnRetail: null, btnBeta: null, btnNcbCharts: null, btnNcbTable: null, btnEorCharts: null, btnEorTable: null,
+  searchInput: searchEl, sortSelect: sortEl, countDisplay: countEl, tooltip: null,
+  updateBadge: () => {{}},
+  getSelected: (cat) => checkboxes[cat].filter(b => b.checked).map(b => b.value),
+  clearTableHeaderSorts: () => {{}},
+  setPricedSetTier: () => {{}},
+  sortCardTiles: () => {{}},
+  syncComparisonOverview: () => {{}},
+  syncStickyNavHeight: () => {{}},
+  setAnchor: () => {{}},
+  setLowMode: () => {{}},
+  localStorage: {{ setItem: (k, v) => {{ storage[k] = v; }}, getItem: (k) => storage[k] || null }},
+  window: {{ innerWidth: 1200 }},
+  document: {{
+    title: '',
+    documentElement: {{ classList: rRootClasses, style: {{ setProperty: () => {{}} }} }},
+    getElementById: (id) => allEls[id] || null,
+    querySelector: () => makeEl('sticky-nav'),
+    querySelectorAll: (sel) => {{
+      if (sel === '.tier-section') return allCodes.map(c => sectionEls[c]);
+      if (sel === '.tier-stats-tab') return allCodes.map(c => statsTabEls[c]);
+      return [];
+    }}
+  }}
+}};
+vm.createContext(rCtx);
+vm.runInContext({state_js}, rCtx);
+vm.runInContext({header_js}, rCtx);
+rCtx.activeSetState = rCtx.normalizeSavedFilterState({{
+  set: 'wnc', edition: 'beta', cardsCollapsed: false,
+  filtersBySet: {{
+    wnc: {{ q: '', o: [], r: [], c: [], t: [], ser: [], s: 'num', b: 'all', statsOpen: {{ IL: false, IO: true }} }},
+    ncb: rCtx.defaultSetFilters(),
+    eor: rCtx.defaultSetFilters()
+  }}
+}}, true, true);
+vm.runInContext({runtime_js}, rCtx);
+
+// WNC Beta: Rarity IL + IO and Ownership Unowned (all owned -> 0 cards match)
+checkboxes.rarity[0].checked = true; // IL
+checkboxes.rarity[1].checked = true; // IO
+checkboxes.ownership[1].checked = true; // unowned
+rCtx.applyStatsOpenForCurrentSet(rCtx.activeSetState.filtersBySet.wnc.statsOpen);
+rCtx.applyFilters();
+const wncSummaryOff = {{
+  ilDisplay: sectionEls.IL.style.display,
+  ioDisplay: sectionEls.IO.style.display,
+  isDisplay: sectionEls.IS.style.display,
+  count: countEl.textContent,
+  emptyDisplay: emptyEl.style.display,
+  ilStatsDisplay: statsBoxEls['stats-beta-IL'].style.display,
+}};
+
+// Toggle Summary ON
+rCtx.toggleCardsCollapsed();
+const persistedAfterToggleOn = JSON.parse(storage['wnc_iconics_filter_state']);
+// Clicking Stats tab while in Summary mode must be a no-op
+rCtx.toggleTierStats('IL');
+const wncSummaryOn = {{
+  ilDisplay: sectionEls.IL.style.display,
+  ioDisplay: sectionEls.IO.style.display,
+  isDisplay: sectionEls.IS.style.display,
+  ilCollapsedClass: sectionEls.IL.classList.contains('is-cards-collapsed'),
+  ilStatsTabDisabled: statsTabEls.IL.disabled,
+  ilStatsTabAriaDisabled: statsTabEls.IL.getAttribute('aria-disabled'),
+  ilStatsDisplay: statsBoxEls['stats-beta-IL'].style.display,
+  ilHeaderTransform: headerEls.IL.style.transform,
+  legendDisplay: chartLegendEl.style.display,
+  btnActive: btnToggleCards.classList.contains('active'),
+  btnPressed: btnToggleCards.getAttribute('aria-pressed'),
+  count: countEl.textContent,
+  emptyDisplay: emptyEl.style.display,
+  resetActive: resetBtn.classList.contains('is-active'),
+  savedIlStatsOpen: rCtx.activeSetState.filtersBySet.wnc.statsOpen.IL,
+  savedCardsCollapsed: persistedAfterToggleOn.cardsCollapsed,
+  unownedStillChecked: checkboxes.ownership[1].checked,
+}};
+
+// Switch to NCB S1 while Summary is ON
+rCtx.setActiveSet('ncb', true);
+checkboxes.variant[0].checked = true; // NR
+checkboxes.ownership[1].checked = true; // unowned (0 match in NR)
+rCtx.applyFilters();
+const ncbSummaryOn = {{
+  cardsCollapsedAfterSwitch: rCtx.activeSetState.cardsCollapsed,
+  nrDisplay: sectionEls.NR.style.display,
+  nrcDisplay: sectionEls.NRC.style.display,
+  count: countEl.textContent,
+  emptyDisplay: emptyEl.style.display,
+}};
+
+// Switch to EOR S1 with incompatible section-level filters (open_regional + serialized=1)
+rCtx.setActiveSet('eor', true);
+checkboxes['eor-variant'][1].checked = true; // open_regional
+checkboxes['eor-serialized'][1].checked = true; // serialized=1
+rCtx.applyFilters();
+const eorZeroSections = {{
+  count: countEl.textContent,
+  emptyDisplay: emptyEl.style.display,
+  eorDisplay: sectionEls.EOR.style.display,
+  stampedDisplay: sectionEls['EOR-STAMPED'].style.display,
+  serializedDisplay: sectionEls['EOR-SERIALIZED'].style.display,
+}};
+
+// Reset clears filters while preserving Summary mode
+rCtx.resetAllFilters();
+const afterResetInSummary = {{
+  cardsCollapsed: rCtx.currentCardsCollapsed,
+  count: countEl.textContent,
+  emptyDisplay: emptyEl.style.display,
+}};
+
+// Switch back to WNC and exit Summary mode -> restores saved statsOpen (IL: false, IO: true)
+rCtx.setActiveSet('wnc', true);
+rCtx.toggleCardsCollapsed();
+const wncAfterExit = {{
+  cardsCollapsed: rCtx.currentCardsCollapsed,
+  ilCollapsedClass: sectionEls.IL.classList.contains('is-cards-collapsed'),
+  ilStatsTabDisabled: statsTabEls.IL.disabled,
+  ilStatsTabAriaDisabled: statsTabEls.IL.getAttribute('aria-disabled'),
+  ilStatsDisplay: statsBoxEls['stats-beta-IL'].style.display,
+  ioStatsDisplay: statsBoxEls['stats-beta-IO'].style.display,
+  legendDisplay: chartLegendEl.style.display,
+  count: countEl.textContent,
+  emptyDisplay: emptyEl.style.display,
+}};
+
+// Reload path: initFilters() restores saved cardsCollapsed: true and clears preload classes
+storage['wnc_iconics_filter_state'] = JSON.stringify({{
+  set: 'wnc',
+  edition: 'beta',
+  ncbView: 'charts',
+  eorView: 'charts',
+  anchor: 'acq',
+  lowMode: 'current',
+  cardsCollapsed: true,
+  filtersBySet: {{
+    wnc: {{ q: '', o: ['unowned'], r: ['IL', 'IO'], c: [], t: [], ser: [], s: 'num', b: 'all', statsOpen: {{ IL: false, IO: true }} }},
+    ncb: rCtx.defaultSetFilters(),
+    eor: rCtx.defaultSetFilters()
+  }}
+}});
+rCtx.currentCardsCollapsed = false;
+sectionEls.IL.classList.remove('is-cards-collapsed');
+sectionEls.IO.classList.remove('is-cards-collapsed');
+btnToggleCards.classList.remove('active');
+btnToggleCards.setAttribute('aria-pressed', 'false');
+chartLegendEl.style.display = 'flex';
+rRootClasses.add('preload-hydrating', 'preload-cards-collapsed', 'preload-header-pending', 'preload-count-pending');
+rCtx.initFilters();
+const reloadedSummary = {{
+  currentCardsCollapsed: rCtx.currentCardsCollapsed,
+  btnActive: btnToggleCards.classList.contains('active'),
+  btnPressed: btnToggleCards.getAttribute('aria-pressed'),
+  legendDisplay: chartLegendEl.style.display,
+  ilCollapsedClass: sectionEls.IL.classList.contains('is-cards-collapsed'),
+  ioCollapsedClass: sectionEls.IO.classList.contains('is-cards-collapsed'),
+  ilDisplay: sectionEls.IL.style.display,
+  ioDisplay: sectionEls.IO.style.display,
+  isDisplay: sectionEls.IS.style.display,
+  ilStatsTabDisabled: statsTabEls.IL.disabled,
+  ilStatsDisplay: statsBoxEls['stats-beta-IL'].style.display,
+  count: countEl.textContent,
+  emptyDisplay: emptyEl.style.display,
+  rootClasses: rRootClasses.toArray(),
+}};
+
+process.stdout.write(JSON.stringify({{
+  freshCc: fresh.cardsCollapsed,
+  truthyCc: truthyState.cardsCollapsed,
+  falsyCc: falsyState.cardsCollapsed,
+  switchedCc: switchedState.cardsCollapsed,
+  statsToggledCc: statsToggledState.cardsCollapsed,
+  hydChartCollapsed, hydChartExpanded, hydComp, hydNcbTable, hydEorTable,
+  wncSummaryOff, wncSummaryOn, ncbSummaryOn, eorZeroSections, afterResetInSummary, wncAfterExit, reloadedSummary
+}}));
+"""
+        proc = subprocess.run([node_bin], input=driver, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        res = json.loads(proc.stdout)
+
+        # State assertions
+        self.assertFalse(res["freshCc"])
+        self.assertTrue(res["truthyCc"])
+        self.assertFalse(res["falsyCc"])
+        self.assertTrue(res["switchedCc"])
+        self.assertTrue(res["statsToggledCc"])
+
+        # Hydration assertions
+        self.assertEqual(res["hydChartCollapsed"], {
+            "btnDisplay": "inline-flex", "btnActive": True, "btnPressed": "true",
+            "legendDisplay": "none", "metaDisplay": "block", "countPending": True,
+        })
+        self.assertEqual(res["hydChartExpanded"], {
+            "btnDisplay": "inline-flex", "btnActive": False, "btnPressed": "false",
+            "legendDisplay": "flex", "metaDisplay": "block", "countPending": False,
+        })
+        self.assertEqual(res["hydComp"]["btnDisplay"], "none")
+        self.assertEqual(res["hydNcbTable"]["btnDisplay"], "none")
+        self.assertEqual(res["hydEorTable"]["btnDisplay"], "none")
+
+        # Runtime assertions
+        self.assertEqual(res["wncSummaryOff"]["ilDisplay"], "none")
+        self.assertEqual(res["wncSummaryOff"]["ioDisplay"], "none")
+        self.assertEqual(res["wncSummaryOff"]["emptyDisplay"], "flex")
+        self.assertEqual(res["wncSummaryOff"]["count"], "Showing 0 of 2 cards")
+        self.assertEqual(res["wncSummaryOff"]["ilStatsDisplay"], "none")
+
+        on = res["wncSummaryOn"]
+        self.assertEqual(on["ilDisplay"], "block")
+        self.assertEqual(on["ioDisplay"], "block")
+        self.assertEqual(on["isDisplay"], "none")
+        self.assertTrue(on["ilCollapsedClass"])
+        self.assertTrue(on["ilStatsTabDisabled"])
+        self.assertEqual(on["ilStatsTabAriaDisabled"], "true")
+        self.assertEqual(on["ilStatsDisplay"], "flex")
+        self.assertEqual(on["ilHeaderTransform"], "")
+        self.assertEqual(on["legendDisplay"], "none")
+        self.assertTrue(on["btnActive"])
+        self.assertEqual(on["btnPressed"], "true")
+        self.assertEqual(on["count"], "Showing 2 of 2 sections")
+        self.assertEqual(on["emptyDisplay"], "none")
+        self.assertTrue(on["resetActive"])
+        self.assertFalse(on["savedIlStatsOpen"])
+        self.assertTrue(on["savedCardsCollapsed"])
+        self.assertTrue(on["unownedStillChecked"])
+
+        self.assertTrue(res["ncbSummaryOn"]["cardsCollapsedAfterSwitch"])
+        self.assertEqual(res["ncbSummaryOn"]["nrDisplay"], "block")
+        self.assertEqual(res["ncbSummaryOn"]["nrcDisplay"], "none")
+        self.assertEqual(res["ncbSummaryOn"]["count"], "Showing 1 of 2 sections")
+        self.assertEqual(res["ncbSummaryOn"]["emptyDisplay"], "none")
+
+        self.assertEqual(res["eorZeroSections"]["count"], "Showing 0 of 3 sections")
+        self.assertEqual(res["eorZeroSections"]["emptyDisplay"], "flex")
+        self.assertEqual(res["eorZeroSections"]["eorDisplay"], "none")
+        self.assertEqual(res["eorZeroSections"]["stampedDisplay"], "none")
+        self.assertEqual(res["eorZeroSections"]["serializedDisplay"], "none")
+
+        self.assertTrue(res["afterResetInSummary"]["cardsCollapsed"])
+        self.assertEqual(res["afterResetInSummary"]["count"], "Showing 3 of 3 sections")
+        self.assertEqual(res["afterResetInSummary"]["emptyDisplay"], "none")
+
+        ex = res["wncAfterExit"]
+        self.assertFalse(ex["cardsCollapsed"])
+        self.assertFalse(ex["ilCollapsedClass"])
+        self.assertFalse(ex["ilStatsTabDisabled"])
+        self.assertIsNone(ex["ilStatsTabAriaDisabled"])
+        self.assertEqual(ex["ilStatsDisplay"], "none")
+        self.assertEqual(ex["ioStatsDisplay"], "flex")
+        self.assertEqual(ex["legendDisplay"], "flex")
+        self.assertEqual(ex["count"], "Showing 0 of 2 cards")
+        self.assertEqual(ex["emptyDisplay"], "flex")
+
+        rl = res["reloadedSummary"]
+        self.assertTrue(rl["currentCardsCollapsed"])
+        self.assertTrue(rl["btnActive"])
+        self.assertEqual(rl["btnPressed"], "true")
+        self.assertEqual(rl["legendDisplay"], "none")
+        self.assertTrue(rl["ilCollapsedClass"])
+        self.assertTrue(rl["ioCollapsedClass"])
+        self.assertEqual(rl["ilDisplay"], "block")
+        self.assertEqual(rl["ioDisplay"], "block")
+        self.assertEqual(rl["isDisplay"], "none")
+        self.assertTrue(rl["ilStatsTabDisabled"])
+        self.assertEqual(rl["ilStatsDisplay"], "flex")
+        self.assertEqual(rl["count"], "Showing 2 of 2 sections")
+        self.assertEqual(rl["emptyDisplay"], "none")
+        self.assertNotIn("preload-cards-collapsed", rl["rootClasses"])
+        self.assertNotIn("preload-count-pending", rl["rootClasses"])
+        self.assertNotIn("preload-header-pending", rl["rootClasses"])
+        self.assertNotIn("preload-hydrating", rl["rootClasses"])
+
 
 if __name__ == "__main__":
     unittest.main()
