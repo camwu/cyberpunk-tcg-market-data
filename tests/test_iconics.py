@@ -5201,6 +5201,299 @@ process.stdout.write(JSON.stringify({{
         self.assertNotIn("preload-header-pending", rl["rootClasses"])
         self.assertNotIn("preload-hydrating", rl["rootClasses"])
 
+    def test_preload_content_hiding_loading_indicator_and_finally_cleanup(self):
+        from tracker.iconics_html import _DASHBOARD_JS_BODY, _SET_STATE_JS
+
+        # 1. Verify rendered HTML structure, CSS delay, reduced-motion guard, and head trigger.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            cards_file, prices_dir = self._build_eor_fixture(tmp_path)
+            col_csv = tmp_path / "col.csv"
+            col_csv.write_text(
+                "name,expansion,printNumber,finish,totalQtyOwned,notes,tags\n",
+                encoding="utf-8",
+            )
+            out_html = tmp_path / "preload_content_dashboard.html"
+            with patch("tracker.iconics.REPO_ROOT", tmp_path):
+                rc, _ = run_iconics_comparison(
+                    output_path=str(out_html),
+                    collection_path=str(col_csv),
+                    cards_path=cards_file,
+                    prices_dir=prices_dir,
+                    database_path="",
+                )
+            self.assertEqual(rc, 0)
+            html_text = out_html.read_text(encoding="utf-8")
+
+            head_end = html_text.index("</head>")
+            header_end = html_text.index("</header>")
+            loading_idx = html_text.index('id="filter-loading-state"')
+            hydrate_idx = html_text.index("hydrateHeaderControls();")
+            main_open = html_text.index('<main id="dashboard-content">')
+            first_section = html_text.index('id="section-IL"')
+            empty_idx = html_text.index('id="empty-filter-state"')
+            main_close = html_text.index("</main>")
+            tooltip_idx = html_text.index('id="chart-tooltip"')
+
+            self.assertGreater(loading_idx, header_end)
+            self.assertLess(loading_idx, hydrate_idx)
+            self.assertLess(hydrate_idx, main_open)
+            self.assertLess(main_open, first_section)
+            self.assertLess(empty_idx, main_close)
+            self.assertLess(main_close, tooltip_idx)
+
+            head_html = html_text[:head_end]
+            self.assertIn("shouldPreloadHideContent(initialFilterState)", head_html)
+            self.assertIn("html.preload-content-pending #dashboard-content", head_html)
+            self.assertIn("html.preload-content-pending #filter-loading-state", head_html)
+            self.assertIn("animation: filter-loading-reveal 150ms ease 250ms forwards;", head_html)
+            self.assertIn("@media (prefers-reduced-motion: reduce)", head_html)
+            self.assertIn("html.preload-content-pending .filter-loading-spinner", head_html)
+
+        # 2. Verify shouldPreloadHideContent, syncTierHeaderStickyBounds guard, and initFilters finally under Node vm.
+        node_bin = _require_node(self)
+        init_filters_js = (
+            "    function initFilters("
+            + _DASHBOARD_JS_BODY.split("    function initFilters(", 1)[1].split("    document.querySelectorAll('.comp-table th.sortable')", 1)[0]
+        )
+        sticky_js = (
+            "    function syncTierHeaderStickyBounds("
+            + _DASHBOARD_JS_BODY.split("    function syncTierHeaderStickyBounds(", 1)[1].split("    window.addEventListener(", 1)[0]
+        )
+        state_js = json.dumps(_SET_STATE_JS)
+        runtime_js = json.dumps(init_filters_js + "\n" + sticky_js)
+
+        driver = f"""
+const vm = require('vm');
+
+const stateCtx = {{}};
+vm.createContext(stateCtx);
+vm.runInContext({state_js}, stateCtx);
+const def = () => stateCtx.defaultSetFilters();
+const mkState = (overrides, filterOverrides) => {{
+  const set = (overrides && overrides.set) || 'wnc';
+  const fbs = {{ wnc: def(), ncb: def(), eor: def() }};
+  if (filterOverrides) fbs[set] = Object.assign(def(), filterOverrides);
+  return Object.assign({{
+    set: 'wnc', edition: 'beta', ncbView: 'charts', eorView: 'charts',
+    anchor: 'acq', lowMode: 'current', cardsCollapsed: false, filtersBySet: fbs
+  }}, overrides || {{}});
+}};
+
+const predicate = {{
+  nullState: stateCtx.shouldPreloadHideContent(null),
+  wncBetaDefault: stateCtx.shouldPreloadHideContent(mkState({{}})),
+  wncBetaLifetime: stateCtx.shouldPreloadHideContent(mkState({{ anchor: 'lifetime' }})),
+  wncRetailDefault: stateCtx.shouldPreloadHideContent(mkState({{ edition: 'retail' }})),
+  wncCompDefault: stateCtx.shouldPreloadHideContent(mkState({{ edition: 'comparison' }})),
+  ncbChartsDefault: stateCtx.shouldPreloadHideContent(mkState({{ set: 'ncb', ncbView: 'charts' }})),
+  ncbTableDefault: stateCtx.shouldPreloadHideContent(mkState({{ set: 'ncb', ncbView: 'table' }})),
+  eorChartsDefault: stateCtx.shouldPreloadHideContent(mkState({{ set: 'eor', eorView: 'charts' }})),
+  eorTableDefault: stateCtx.shouldPreloadHideContent(mkState({{ set: 'eor', eorView: 'table' }})),
+  whitespaceQ: stateCtx.shouldPreloadHideContent(mkState({{}}, {{ q: '   ' }})),
+  numAscSort: stateCtx.shouldPreloadHideContent(mkState({{}}, {{ s: 'num-asc' }})),
+  nonCompTierPill: stateCtx.shouldPreloadHideContent(mkState({{ edition: 'beta' }}, {{ b: 'IL' }})),
+  activeQ: stateCtx.shouldPreloadHideContent(mkState({{}}, {{ q: 'Panam' }})),
+  activeO: stateCtx.shouldPreloadHideContent(mkState({{}}, {{ o: ['owned'] }})),
+  activeR: stateCtx.shouldPreloadHideContent(mkState({{}}, {{ r: ['IL'] }})),
+  activeC: stateCtx.shouldPreloadHideContent(mkState({{}}, {{ c: ['Red'] }})),
+  activeT: stateCtx.shouldPreloadHideContent(mkState({{}}, {{ t: ['Unit'] }})),
+  activeEorSer: stateCtx.shouldPreloadHideContent(mkState({{ set: 'eor' }}, {{ ser: ['1'] }})),
+  nonDefaultSort: stateCtx.shouldPreloadHideContent(mkState({{}}, {{ s: 'price-desc' }})),
+  compTierPill: stateCtx.shouldPreloadHideContent(mkState({{ edition: 'comparison' }}, {{ b: 'IL' }})),
+  lowAllNoFilters: stateCtx.shouldPreloadHideContent({{ set: 'wnc', edition: 'beta', anchor: 'acq', lowMode: 'all', cardsCollapsed: false }}),
+  lowHideNoFilters: stateCtx.shouldPreloadHideContent({{ set: 'eor', eorView: 'charts', anchor: 'acq', lowMode: 'hide', cardsCollapsed: false }}),
+  anchorL7dNoFilters: stateCtx.shouldPreloadHideContent({{ set: 'ncb', ncbView: 'charts', anchor: 'l7d', lowMode: 'current', cardsCollapsed: false }}),
+  lowAllOnComp: stateCtx.shouldPreloadHideContent(mkState({{ edition: 'comparison', lowMode: 'all', anchor: 'l7d' }})),
+  lowAllOnNcbTable: stateCtx.shouldPreloadHideContent(mkState({{ set: 'ncb', ncbView: 'table', lowMode: 'hide', anchor: 'l7d' }})),
+  lowAllOnEorTable: stateCtx.shouldPreloadHideContent(mkState({{ set: 'eor', eorView: 'table', lowMode: 'all', anchor: 'l7d' }})),
+  summaryCardOnly: stateCtx.shouldPreloadHideContent(mkState({{ cardsCollapsed: true, lowMode: 'all', anchor: 'l7d' }}, {{ q: 'x', c: ['Red'], t: ['Unit'], o: ['owned'], s: 'price-desc' }})),
+  summaryRarityFilter: stateCtx.shouldPreloadHideContent(mkState({{ cardsCollapsed: true }}, {{ r: ['IL'] }})),
+  summaryEorSerFilter: stateCtx.shouldPreloadHideContent(mkState({{ set: 'eor', cardsCollapsed: true }}, {{ ser: ['1'] }})),
+  summaryMissingFbs: stateCtx.shouldPreloadHideContent({{ set: 'wnc', edition: 'beta', cardsCollapsed: true, lowMode: 'all', anchor: 'l7d' }}),
+}};
+
+function makeClassList(initial) {{
+  const set = new Set(initial || []);
+  return {{
+    add: (...cls) => cls.forEach(c => set.add(c)),
+    remove: (...cls) => cls.forEach(c => set.delete(c)),
+    contains: (c) => set.has(c),
+    toArray: () => Array.from(set).sort()
+  }};
+}}
+
+function runInitScenario(opts) {{
+  const rootClasses = makeClassList([
+    'preload-comparison', 'preload-retail', 'preload-ncb', 'preload-ncb-table',
+    'preload-eor', 'preload-eor-table', 'preload-anchor-lifetime', 'preload-anchor-l7d',
+    'preload-cards-collapsed', 'preload-header-pending', 'preload-count-pending',
+    'preload-content-pending', 'preload-hydrating'
+  ]);
+  const headers = {{
+    IL: {{ style: {{ transform: 'translateY(-30px)' }}, offsetHeight: 0 }},
+    IO: {{ style: {{ transform: '' }}, offsetHeight: 0 }},
+  }};
+  const cardState = {{ top: 0 }};
+  const hiddenCard = {{ style: {{ display: 'flex' }}, getBoundingClientRect: () => ({{ top: cardState.top }}) }};
+  const grids = {{
+    IL: {{ querySelectorAll: () => [hiddenCard] }},
+    IO: {{ querySelectorAll: () => [hiddenCard] }},
+  }};
+  const nav = {{ offsetHeight: 120 }};
+  const syncEvents = [];
+
+  const ctx = {{
+    allowNcb: true,
+    allowEor: true,
+    tierCodes: ['IL', 'IO'],
+    ncbSectionCodes: [],
+    eorSectionCodes: [],
+    activeSetState: null,
+    currentSet: 'wnc',
+    currentEdition: 'beta',
+    currentNcbView: 'charts',
+    currentEorView: 'charts',
+    currentAnchor: 'acq',
+    currentLowMode: 'current',
+    currentCardsCollapsed: false,
+    document: {{
+      documentElement: {{ classList: rootClasses, offsetHeight: 0 }},
+      getElementById: (id) => {{
+        if (id.startsWith('header-')) return headers[id.slice(7)] || null;
+        if (id.startsWith('grid-')) return grids[id.slice(5)] || null;
+        return null;
+      }},
+      querySelector: (sel) => sel === '.sticky-nav' ? nav : null,
+    }},
+    loadState: opts.loadState,
+    applyControlsFromFilterObj: () => {{}},
+    applyCardsCollapsedDom: () => {{}},
+    setActiveSet: () => {{
+      // Mirror startup call while preload-content-pending is still active.
+      ctx.syncTierHeaderStickyBounds();
+    }},
+    setAnchor: () => {{}},
+    setLowMode: () => {{}},
+    applyLowModeControls: () => {{}},
+    syncStickyNavHeight: () => {{
+      const contentPending = rootClasses.contains('preload-content-pending');
+      syncEvents.push({{
+        contentPendingAtSync: contentPending,
+        hydratingAtSync: rootClasses.contains('preload-hydrating'),
+      }});
+      if (!contentPending) {{
+        // Simulate revealed layout geometry once #dashboard-content is visible.
+        cardState.top = 300;
+        headers.IL.offsetHeight = 64;
+        headers.IO.offsetHeight = 64;
+      }}
+      if (opts.throwInSync) throw new Error('sync_boom');
+      ctx.syncTierHeaderStickyBounds();
+    }},
+  }};
+  vm.createContext(ctx);
+  vm.runInContext({state_js}, ctx);
+  vm.runInContext({runtime_js}, ctx);
+
+  // Explicit guard check while preload-content-pending is still set.
+  ctx.syncTierHeaderStickyBounds();
+  const transformWhilePending = {{ IL: headers.IL.style.transform, IO: headers.IO.style.transform }};
+
+  let caught = null;
+  try {{
+    ctx.initFilters();
+  }} catch (err) {{
+    caught = err ? err.message : 'unknown';
+  }}
+  return {{
+    caught,
+    transformWhilePending,
+    transformAfter: {{ IL: headers.IL.style.transform, IO: headers.IO.style.transform }},
+    syncEvents,
+    rootClasses: rootClasses.toArray(),
+  }};
+}}
+
+const normal = runInitScenario({{
+  loadState: () => ({{ set: 'wnc', edition: 'beta', anchor: 'l7d', lowMode: 'all' }}),
+  throwInSync: false,
+}});
+const faultLoad = runInitScenario({{
+  loadState: () => {{ throw new Error('load_boom'); }},
+  throwInSync: false,
+}});
+const faultBoth = runInitScenario({{
+  loadState: () => {{ throw new Error('orig_boom'); }},
+  throwInSync: true,
+}});
+
+process.stdout.write(JSON.stringify({{ predicate, normal, faultLoad, faultBoth }}));
+"""
+        proc = subprocess.run(
+            [node_bin],
+            input=driver,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=15,
+        )
+        res = json.loads(proc.stdout)
+        p = res["predicate"]
+        for key in (
+            "nullState",
+            "wncBetaDefault",
+            "wncBetaLifetime",
+            "wncRetailDefault",
+            "wncCompDefault",
+            "ncbChartsDefault",
+            "ncbTableDefault",
+            "eorChartsDefault",
+            "eorTableDefault",
+            "whitespaceQ",
+            "numAscSort",
+            "nonCompTierPill",
+            "lowAllOnComp",
+            "lowAllOnNcbTable",
+            "lowAllOnEorTable",
+            "summaryCardOnly",
+            "summaryMissingFbs",
+        ):
+            self.assertFalse(p[key], f"Expected false for {key}")
+        for key in (
+            "activeQ",
+            "activeO",
+            "activeR",
+            "activeC",
+            "activeT",
+            "activeEorSer",
+            "nonDefaultSort",
+            "compTierPill",
+            "lowAllNoFilters",
+            "lowHideNoFilters",
+            "anchorL7dNoFilters",
+            "summaryRarityFilter",
+            "summaryEorSerFilter",
+        ):
+            self.assertTrue(p[key], f"Expected true for {key}")
+
+        normal = res["normal"]
+        self.assertIsNone(normal["caught"])
+        self.assertEqual(normal["transformWhilePending"], {"IL": "", "IO": ""})
+        self.assertEqual(normal["rootClasses"], [])
+        self.assertEqual(normal["syncEvents"], [{"contentPendingAtSync": False, "hydratingAtSync": True}])
+        self.assertEqual(normal["transformAfter"], {"IL": "", "IO": ""})
+
+        fault_load = res["faultLoad"]
+        self.assertEqual(fault_load["caught"], "load_boom")
+        self.assertEqual(fault_load["rootClasses"], [])
+        self.assertEqual(fault_load["syncEvents"], [{"contentPendingAtSync": False, "hydratingAtSync": True}])
+
+        fault_both = res["faultBoth"]
+        self.assertEqual(fault_both["caught"], "orig_boom")
+        self.assertEqual(fault_both["rootClasses"], [])
+        self.assertEqual(fault_both["syncEvents"], [{"contentPendingAtSync": False, "hydratingAtSync": True}])
+
 
 if __name__ == "__main__":
     unittest.main()

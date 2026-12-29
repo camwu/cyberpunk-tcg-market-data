@@ -327,6 +327,29 @@ _SET_STATE_JS = r"""    function defaultSetFilters() {
       );
     }
 
+    function shouldPreloadHideContent(state) {
+      if (!state || typeof state !== 'object') return false;
+      var activeSet = state.set || 'wnc';
+      var f = (state.filtersBySet && state.filtersBySet[activeSet]) || null;
+      var isTableView = (activeSet === 'wnc' && state.edition === 'comparison') ||
+        (activeSet === 'ncb' && state.ncbView === 'table') ||
+        (activeSet === 'eor' && state.eorView === 'table');
+      var isSummaryMode = Boolean(state.cardsCollapsed) && !isTableView;
+      if (isSummaryMode) {
+        if (!f || typeof f !== 'object') return false;
+        return (Array.isArray(f.r) && f.r.length > 0) ||
+          (activeSet === 'eor' && Array.isArray(f.ser) && f.ser.length > 0);
+      }
+      if (!isTableView && (state.lowMode === 'all' || state.lowMode === 'hide' || state.anchor === 'l7d')) {
+        return true;
+      }
+      if (!f || typeof f !== 'object') return false;
+      if (hasActiveFilterValues(f)) return true;
+      if (typeof f.s === 'string' && f.s && f.s !== 'num' && f.s !== 'num-asc') return true;
+      if (activeSet === 'wnc' && state.edition === 'comparison' && typeof f.b === 'string' && f.b && f.b !== 'all') return true;
+      return false;
+    }
+
     function resolveSearchPlaceholder(activeSet, activeEdition) {
       if (activeSet === 'ncb') {
         return 'Search by card name or number (e.g. 001, Chrome, Brawl)...';
@@ -2228,7 +2251,47 @@ _DASHBOARD_CSS = """    :root {
     html.preload-hydrating *::before,
     html.preload-hydrating *::after { transition: none !important; }
     html.preload-header-pending .sticky-nav { visibility: hidden; }
-    html.preload-count-pending #count-display { visibility: hidden; }"""
+    html.preload-count-pending #count-display { visibility: hidden; }
+    .filter-loading-state {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 48px auto;
+      color: var(--text-muted);
+      font-size: 13px;
+      opacity: 0;
+    }
+    .filter-loading-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--card-border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    @keyframes filter-loading-reveal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes filter-loading-spin {
+      to { transform: rotate(360deg); }
+    }
+    html.preload-content-pending #filter-loading-state {
+      display: flex;
+      animation: filter-loading-reveal 150ms ease 250ms forwards;
+    }
+    html.preload-content-pending .filter-loading-spinner {
+      animation: filter-loading-spin 700ms linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html.preload-content-pending .filter-loading-spinner {
+        animation: none;
+      }
+    }
+    html.preload-content-pending #dashboard-content {
+      display: none !important;
+    }"""
 
 
 _HEADER_HYDRATION_JS = r"""    const multiselectCategories = ['color', 'type', 'rarity', 'variant', 'eor-variant', 'eor-serialized', 'ownership'];
@@ -3846,40 +3909,50 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
     }
 
     function initFilters() {
-      const rawSaved = loadState();
-      activeSetState = normalizeSavedFilterState(rawSaved, allowNcb, allowEor);
-      currentSet = activeSetState.set;
-      currentEdition = activeSetState.edition;
-      currentNcbView = activeSetState.ncbView || 'charts';
-      currentEorView = activeSetState.eorView || 'charts';
-      currentAnchor = activeSetState.anchor;
-      currentLowMode = activeSetState.lowMode || 'current';
-      currentCardsCollapsed = Boolean(activeSetState.cardsCollapsed);
-      applyControlsFromFilterObj(activeSetState.filtersBySet[currentSet]);
-      applyCardsCollapsedDom(currentCardsCollapsed);
-      setActiveSet(currentSet, false);
-      setAnchor(currentAnchor, false);
-      if (currentLowMode !== 'current') {
-        setLowMode(currentLowMode, false);
-      } else {
-        applyLowModeControls('current');
-      }
       const root = document.documentElement;
-      root.classList.remove(
-        'preload-comparison',
-        'preload-retail',
-        'preload-ncb',
-        'preload-ncb-table',
-        'preload-eor',
-        'preload-eor-table',
-        'preload-anchor-lifetime',
-        'preload-anchor-l7d',
-        'preload-cards-collapsed',
-        'preload-header-pending',
-        'preload-count-pending'
-      );
-      void root.offsetHeight;
-      root.classList.remove('preload-hydrating');
+      try {
+        const rawSaved = loadState();
+        activeSetState = normalizeSavedFilterState(rawSaved, allowNcb, allowEor);
+        currentSet = activeSetState.set;
+        currentEdition = activeSetState.edition;
+        currentNcbView = activeSetState.ncbView || 'charts';
+        currentEorView = activeSetState.eorView || 'charts';
+        currentAnchor = activeSetState.anchor;
+        currentLowMode = activeSetState.lowMode || 'current';
+        currentCardsCollapsed = Boolean(activeSetState.cardsCollapsed);
+        applyControlsFromFilterObj(activeSetState.filtersBySet[currentSet]);
+        applyCardsCollapsedDom(currentCardsCollapsed);
+        setActiveSet(currentSet, false);
+        setAnchor(currentAnchor, false);
+        if (currentLowMode !== 'current') {
+          setLowMode(currentLowMode, false);
+        } else {
+          applyLowModeControls('current');
+        }
+      } finally {
+        root.classList.remove(
+          'preload-comparison',
+          'preload-retail',
+          'preload-ncb',
+          'preload-ncb-table',
+          'preload-eor',
+          'preload-eor-table',
+          'preload-anchor-lifetime',
+          'preload-anchor-l7d',
+          'preload-cards-collapsed',
+          'preload-header-pending',
+          'preload-count-pending',
+          'preload-content-pending'
+        );
+        if (typeof syncStickyNavHeight === 'function') {
+          try {
+            syncStickyNavHeight();
+          } catch (_) {
+          }
+        }
+        void root.offsetHeight;
+        root.classList.remove('preload-hydrating');
+      }
     }
 
     document.querySelectorAll('.comp-table th.sortable').forEach(th => {
@@ -3903,7 +3976,9 @@ _DASHBOARD_JS_BODY = r"""    const allowNcb = typeof hasNcb !== 'undefined' ? ha
 
     function syncTierHeaderStickyBounds() {
       const allHeaders = tierCodes.concat(ncbSectionCodes, eorSectionCodes);
-      if (currentCardsCollapsed || (currentSet === 'wnc' && currentEdition === 'comparison') || (currentSet === 'ncb' && currentNcbView === 'table') || (currentSet === 'eor' && currentEorView === 'table')) {
+      const rootEl = document.documentElement;
+      const isContentPending = Boolean(rootEl && rootEl.classList && rootEl.classList.contains('preload-content-pending'));
+      if (isContentPending || currentCardsCollapsed || (currentSet === 'wnc' && currentEdition === 'comparison') || (currentSet === 'ncb' && currentNcbView === 'table') || (currentSet === 'eor' && currentEorView === 'table')) {
         allHeaders.forEach(code => {
           const h = document.getElementById(`header-${code}`);
           if (h) h.style.transform = '';
@@ -5078,6 +5153,9 @@ def generate_html_dashboard(
       if (initialFilterState.cardsCollapsed) {{
         root.classList.add('preload-cards-collapsed');
       }}
+      if (shouldPreloadHideContent(initialFilterState)) {{
+        root.classList.add('preload-content-pending');
+      }}
     }})();
   </script>
   <style>
@@ -5210,14 +5288,20 @@ def generate_html_dashboard(
     <span class="legend-item" id="legend-low-price"><span class="legend-dot legend-low-swatch" style="background:#0d1117;border:1.5px solid #bc8cff;"></span><span class="legend-low-label">Current TCG Low (excl. shipping)</span></span>
   </div>
   </header>
+  <div id="filter-loading-state" class="filter-loading-state" role="status" aria-live="polite">
+    <span class="filter-loading-spinner" aria-hidden="true"></span>
+    <span class="filter-loading-label">Loading saved view&hellip;</span>
+  </div>
   <script>
 {_HEADER_HYDRATION_JS}
     hydrateHeaderControls();
   </script>
+  <main id="dashboard-content">
 {tier_sections_html}{ncb_section_html}{eor_section_html}{comp_view_html}{ncb_table_view_html}{eor_table_view_html}  <div id="empty-filter-state" class="empty-filter-state" style="display:none;" role="status" aria-live="polite">
     <p class="empty-filter-message">No cards match the current filters.</p>
     <button type="button" class="empty-reset-btn" onclick="resetAllFilters()">Reset Filters</button>
   </div>
+  </main>
   <div id="chart-tooltip" class="chart-tooltip"></div>
 
   <script>
