@@ -63,6 +63,10 @@
     "24982": {
       "name": "Edgerunners: Burn Bright",
       "modifiedOn": "2026-12-16T17:22:39.16"
+    },
+    "25009": {
+      "name": "Set 2 Promos",
+      "modifiedOn": "2026-12-30T19:46:51.26"
     }
   },
   "715194": {
@@ -6356,5 +6360,38 @@
     "rarity": "NR",
     "color": "Blue",
     "cardType": "Legend"
+  },
+  "740077": {
+    "productId": 740077,
+    "name": "David Martinez - Into the Fire",
+    "cleanName": "David Martinez Into the Fire",
+    "groupId": 25009,
+    "groupName": "Set 2 Promos",
+    "printNumber": null,
+    "rarity": null,
+    "color": null,
+    "cardType": null
+  },
+  "740078": {
+    "productId": 740078,
+    "name": "Lucyna Kushinada - Girl On Fire",
+    "cleanName": "Lucyna Kushinada Girl On Fire",
+    "groupId": 25009,
+    "groupName": "Set 2 Promos",
+    "printNumber": null,
+    "rarity": null,
+    "color": null,
+    "cardType": null
+  },
+  "740079": {
+    "productId": 740079,
+    "name": "Rebecca - Guns and Giggles",
+    "cleanName": "Rebecca Guns and Giggles",
+    "groupId": 25009,
+    "groupName": "Set 2 Promos",
+    "printNumber": null,
+    "rarity": null,
+    "color": null,
+    "cardType": null
   }
 }
