@@ -1,25 +1,34 @@
 {
-  "date": "2027-01-01",
-  "timestamp": "2027-01-01T20:17:44.429622+00:00",
-  "tcgcsvBuild": "2027-01-01T20:05:48+0000",
+  "date": "2027-01-02",
+  "timestamp": "2027-01-02T20:18:03.764392+00:00",
+  "tcgcsvBuild": "2027-01-02T20:06:26+0000",
   "category": "Cyberpunk TCG",
   "categoryId": 92,
   "productCount": 575,
   "prices": {
+    "740078": {
+      "Foil": {
+        "marketPrice": null,
+        "lowPrice": 99.95,
+        "midPrice": 99.95,
+        "highPrice": 99.95,
+        "directLowPrice": null
+      }
+    },
     "715194": {
       "Foil": {
-        "marketPrice": 6.1,
-        "lowPrice": 4.99,
-        "midPrice": 8.5,
+        "marketPrice": 6.22,
+        "lowPrice": 5.0,
+        "midPrice": 8.54,
         "highPrice": 24.44,
         "directLowPrice": null
       }
     },
     "715195": {
       "Foil": {
-        "marketPrice": 8.38,
-        "lowPrice": 7.79,
-        "midPrice": 10.0,
+        "marketPrice": 8.45,
+        "lowPrice": 7.75,
+        "midPrice": 11.0,
         "highPrice": 39.0,
         "directLowPrice": null
       }
@@ -28,15 +37,15 @@
       "Foil": {
         "marketPrice": 2.47,
         "lowPrice": 2.0,
-        "midPrice": 2.72,
+        "midPrice": 2.99,
         "highPrice": 19.99,
         "directLowPrice": null
       }
     },
     "715197": {
       "Foil": {
-        "marketPrice": 2.74,
-        "lowPrice": 2.49,
+        "marketPrice": 2.71,
+        "lowPrice": 2.5,
         "midPrice": 3.99,
         "highPrice": 19.99,
         "directLowPrice": null
@@ -44,16 +53,16 @@
     },
     "715198": {
       "Foil": {
-        "marketPrice": 6.34,
+        "marketPrice": 6.27,
         "lowPrice": 4.99,
-        "midPrice": 8.96,
+        "midPrice": 9.17,
         "highPrice": 65.0,
         "directLowPrice": null
       }
     },
     "715199": {
       "Foil": {
-        "marketPrice": 1.91,
+        "marketPrice": 1.89,
         "lowPrice": 1.47,
         "midPrice": 2.5,
         "highPrice": 20.0,
@@ -62,7 +71,7 @@
     },
     "714497": {
       "Normal": {
-        "marketPrice": 91.6,
+        "marketPrice": 88.44,
         "lowPrice": 119.69,
         "midPrice": 147.0,
         "highPrice": 199.99,
@@ -71,8 +80,8 @@
     },
     "714498": {
       "Normal": {
-        "marketPrice": 25.7,
-        "lowPrice": 26.78,
+        "marketPrice": 26.17,
+        "lowPrice": 27.15,
         "midPrice": 29.99,
         "highPrice": 49.99,
         "directLowPrice": null
@@ -91,16 +100,16 @@
       "Normal": {
         "marketPrice": null,
         "lowPrice": 0.1,
-        "midPrice": 0.15,
-        "highPrice": 0.25,
+        "midPrice": 0.2,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
     "715221": {
       "Normal": {
-        "marketPrice": 4.63,
+        "marketPrice": 4.45,
         "lowPrice": 3.5,
-        "midPrice": 5.0,
+        "midPrice": 4.85,
         "highPrice": 7.5,
         "directLowPrice": null
       }
@@ -109,8 +118,8 @@
       "Normal": {
         "marketPrice": null,
         "lowPrice": 0.15,
-        "midPrice": 0.18,
-        "highPrice": 0.25,
+        "midPrice": 0.21,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
@@ -118,8 +127,8 @@
       "Normal": {
         "marketPrice": 0.14,
         "lowPrice": 0.13,
-        "midPrice": 0.2,
-        "highPrice": 0.25,
+        "midPrice": 0.23,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
@@ -155,7 +164,7 @@
         "marketPrice": 0.14,
         "lowPrice": 0.25,
         "midPrice": 0.25,
-        "highPrice": 0.25,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
@@ -163,8 +172,8 @@
       "Normal": {
         "marketPrice": null,
         "lowPrice": 0.13,
-        "midPrice": 0.21,
-        "highPrice": 0.25,
+        "midPrice": 0.25,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
@@ -179,17 +188,17 @@
     },
     "715230": {
       "Foil": {
-        "marketPrice": 4.7,
+        "marketPrice": 4.68,
         "lowPrice": 4.35,
-        "midPrice": 4.7,
+        "midPrice": 4.65,
         "highPrice": 11.5,
         "directLowPrice": null
       }
     },
     "715231": {
       "Foil": {
-        "marketPrice": 4.36,
-        "lowPrice": 4.05,
+        "marketPrice": 4.4,
+        "lowPrice": 4.01,
         "midPrice": 5.0,
         "highPrice": 9.99,
         "directLowPrice": null
@@ -200,7 +209,7 @@
         "marketPrice": 0.16,
         "lowPrice": 0.1,
         "midPrice": 0.25,
-        "highPrice": 0.25,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
@@ -208,8 +217,8 @@
       "Normal": {
         "marketPrice": null,
         "lowPrice": 0.1,
-        "midPrice": 0.22,
-        "highPrice": 0.25,
+        "midPrice": 0.25,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
@@ -218,15 +227,15 @@
         "marketPrice": 0.15,
         "lowPrice": 0.1,
         "midPrice": 0.25,
-        "highPrice": 0.25,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
     "715235": {
       "Normal": {
-        "marketPrice": 8.5,
-        "lowPrice": 8.33,
-        "midPrice": 9.44,
+        "marketPrice": 8.59,
+        "lowPrice": 8.37,
+        "midPrice": 9.43,
         "highPrice": 14.99,
         "directLowPrice": null
       }
@@ -236,7 +245,7 @@
         "marketPrice": 0.21,
         "lowPrice": 0.25,
         "midPrice": 0.25,
-        "highPrice": 0.26,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
@@ -245,7 +254,7 @@
         "marketPrice": 0.21,
         "lowPrice": 0.13,
         "midPrice": 0.25,
-        "highPrice": 0.26,
+        "highPrice": 0.3,
         "directLowPrice": null
       }
     },
@@ -270,17 +279,17 @@
     "719653": {
       "Foil": {
         "marketPrice": 23.44,
-        "lowPrice": 22.98,
-        "midPrice": 30.0,
+        "lowPrice": 22.85,
+        "midPrice": 29.99,
         "highPrice": 42.5,
         "directLowPrice": null
       }
     },
     "733735": {
       "Normal": {
-        "marketPrice": 4.45,
+        "marketPrice": 4.36,
         "lowPrice": 4.0,
-        "midPrice": 4.86,
+        "midPrice": 4.99,
         "highPrice": 6.5,
         "directLowPrice": null
       }
@@ -289,7 +298,7 @@
       "Foil": {
         "marketPrice": 32.02,
         "lowPrice": 30.0,
-        "midPrice": 43.74,
+        "midPrice": 43.47,
         "highPrice": 195.0,
         "directLowPrice": null
       }
@@ -297,7 +306,7 @@
     "733739": {
       "Foil": {
         "marketPrice": 18.04,
-        "lowPrice": 14.95,
+        "lowPrice": 14.45,
         "midPrice": 23.0,
         "highPrice": 60.0,
         "directLowPrice": null
@@ -307,16 +316,16 @@
       "Foil": {
         "marketPrice": 177.09,
         "lowPrice": 115.0,
-        "midPrice": 200.0,
+        "midPrice": 199.0,
         "highPrice": 398.99,
         "directLowPrice": null
       }
     },
     "714499": {
       "Normal": {
-        "marketPrice": 34.01,
+        "marketPrice": 34.9,
         "lowPrice": 27.74,
-        "midPrice": 37.0,
+        "midPrice": 37.3,
         "highPrice": 49.99,
         "directLowPrice": null
       }
@@ -334,17 +343,17 @@
       "Foil": {
         "marketPrice": 2.36,
         "lowPrice": 1.5,
-        "midPrice": 2.46,
+        "midPrice": 2.42,
         "highPrice": 4.99,
         "directLowPrice": null
       }
     },
     "715266": {
       "Normal": {
-        "marketPrice": 19.97,
-        "lowPrice": 19.75,
-        "midPrice": 22.5,
-        "highPrice": 24.49,
+        "marketPrice": 19.71,
+        "lowPrice": 18.0,
+        "midPrice": 19.47,
+        "highPrice": 24.4,
         "directLowPrice": null
       }
     },
@@ -352,8 +361,8 @@
       "Normal": {
         "marketPrice": 0.1,
         "lowPrice": 0.1,
-        "midPrice": 0.19,
-        "highPrice": 0.25,
+        "midPrice": 0.2,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -361,8 +370,8 @@
       "Normal": {
         "marketPrice": 0.13,
         "lowPrice": 0.13,
-        "midPrice": 0.19,
-        "highPrice": 0.25,
+        "midPrice": 0.2,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -370,7 +379,7 @@
       "Normal": {
         "marketPrice": 0.42,
         "lowPrice": 0.3,
-        "midPrice": 0.4,
+        "midPrice": 0.41,
         "highPrice": 1.87,
         "directLowPrice": null
       }
@@ -380,7 +389,7 @@
         "marketPrice": null,
         "lowPrice": 0.1,
         "midPrice": 0.15,
-        "highPrice": 0.25,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -388,8 +397,8 @@
       "Normal": {
         "marketPrice": 0.15,
         "lowPrice": 0.14,
-        "midPrice": 0.15,
-        "highPrice": 0.25,
+        "midPrice": 0.17,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -397,8 +406,8 @@
       "Normal": {
         "marketPrice": 0.14,
         "lowPrice": 0.12,
-        "midPrice": 0.15,
-        "highPrice": 0.25,
+        "midPrice": 0.17,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -406,8 +415,8 @@
       "Normal": {
         "marketPrice": 0.16,
         "lowPrice": 0.15,
-        "midPrice": 0.17,
-        "highPrice": 0.3,
+        "midPrice": 0.18,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -416,24 +425,24 @@
         "marketPrice": 0.17,
         "lowPrice": 0.12,
         "midPrice": 0.18,
-        "highPrice": 0.25,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
     "715275": {
       "Foil": {
-        "marketPrice": 3.79,
+        "marketPrice": 3.85,
         "lowPrice": 3.5,
-        "midPrice": 6.99,
+        "midPrice": 7.0,
         "highPrice": 14.25,
         "directLowPrice": null
       }
     },
     "715276": {
       "Foil": {
-        "marketPrice": 2.19,
+        "marketPrice": 2.23,
         "lowPrice": 1.75,
-        "midPrice": 2.7,
+        "midPrice": 2.24,
         "highPrice": 4.65,
         "directLowPrice": null
       }
@@ -442,8 +451,8 @@
       "Normal": {
         "marketPrice": 0.1,
         "lowPrice": 0.1,
-        "midPrice": 0.17,
-        "highPrice": 0.25,
+        "midPrice": 0.18,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -458,10 +467,10 @@
     },
     "715279": {
       "Normal": {
-        "marketPrice": 3.81,
-        "lowPrice": 6.5,
-        "midPrice": 7.99,
-        "highPrice": 9.99,
+        "marketPrice": 3.94,
+        "lowPrice": 6.29,
+        "midPrice": 7.25,
+        "highPrice": 8.94,
         "directLowPrice": null
       }
     },
@@ -469,8 +478,8 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.12,
-        "midPrice": 0.18,
-        "highPrice": 0.25,
+        "midPrice": 0.19,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -478,8 +487,8 @@
       "Foil": {
         "marketPrice": 0.17,
         "lowPrice": 0.15,
-        "midPrice": 0.2,
-        "highPrice": 0.25,
+        "midPrice": 0.23,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -487,8 +496,8 @@
       "Normal": {
         "marketPrice": 0.15,
         "lowPrice": 0.15,
-        "midPrice": 0.17,
-        "highPrice": 0.25,
+        "midPrice": 0.18,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -496,7 +505,7 @@
       "Normal": {
         "marketPrice": 0.16,
         "lowPrice": 0.1,
-        "midPrice": 0.18,
+        "midPrice": 0.2,
         "highPrice": 0.9,
         "directLowPrice": null
       }
@@ -505,8 +514,8 @@
       "Normal": {
         "marketPrice": 0.14,
         "lowPrice": 0.12,
-        "midPrice": 0.17,
-        "highPrice": 0.25,
+        "midPrice": 0.18,
+        "highPrice": 0.45,
         "directLowPrice": null
       }
     },
@@ -521,7 +530,7 @@
     },
     "714495": {
       "Normal": {
-        "marketPrice": 110.06,
+        "marketPrice": 111.33,
         "lowPrice": 105.52,
         "midPrice": 123.42,
         "highPrice": 199.99,
@@ -530,7 +539,7 @@
     },
     "714496": {
       "Normal": {
-        "marketPrice": 6.82,
+        "marketPrice": 6.79,
         "lowPrice": 4.85,
         "midPrice": 8.0,
         "highPrice": 11.74,
@@ -575,9 +584,9 @@
     },
     "715009": {
       "Normal": {
-        "marketPrice": 0.16,
+        "marketPrice": 0.15,
         "lowPrice": 0.05,
-        "midPrice": 0.2,
+        "midPrice": 0.19,
         "highPrice": 2.13,
         "directLowPrice": null
       }
@@ -593,7 +602,7 @@
     },
     "715011": {
       "Normal": {
-        "marketPrice": 0.08,
+        "marketPrice": 0.09,
         "lowPrice": 0.03,
         "midPrice": 0.15,
         "highPrice": 1.6,
@@ -611,9 +620,9 @@
     },
     "715013": {
       "Foil": {
-        "marketPrice": 0.52,
+        "marketPrice": 0.51,
         "lowPrice": 0.25,
-        "midPrice": 0.58,
+        "midPrice": 0.57,
         "highPrice": 5.73,
         "directLowPrice": null
       }
@@ -638,7 +647,7 @@
     },
     "715016": {
       "Normal": {
-        "marketPrice": 0.1,
+        "marketPrice": 0.12,
         "lowPrice": 0.02,
         "midPrice": 0.15,
         "highPrice": 5.0,
@@ -649,7 +658,7 @@
       "Normal": {
         "marketPrice": 0.16,
         "lowPrice": 0.05,
-        "midPrice": 0.2,
+        "midPrice": 0.18,
         "highPrice": 2.49,
         "directLowPrice": null
       }
@@ -674,7 +683,7 @@
     },
     "715020": {
       "Foil": {
-        "marketPrice": 0.16,
+        "marketPrice": 0.15,
         "lowPrice": 0.01,
         "midPrice": 0.2,
         "highPrice": 2.11,
@@ -685,14 +694,14 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.03,
-        "midPrice": 0.16,
+        "midPrice": 0.15,
         "highPrice": 1.6,
         "directLowPrice": null
       }
     },
     "715022": {
       "Normal": {
-        "marketPrice": 0.05,
+        "marketPrice": 0.07,
         "lowPrice": 0.01,
         "midPrice": 0.15,
         "highPrice": 1.58,
@@ -703,7 +712,7 @@
       "Normal": {
         "marketPrice": 0.15,
         "lowPrice": 0.04,
-        "midPrice": 0.15,
+        "midPrice": 0.16,
         "highPrice": 1.61,
         "directLowPrice": null
       }
@@ -739,14 +748,14 @@
       "Normal": {
         "marketPrice": 0.14,
         "lowPrice": 0.05,
-        "midPrice": 0.17,
+        "midPrice": 0.15,
         "highPrice": 1.62,
         "directLowPrice": null
       }
     },
     "715028": {
       "Normal": {
-        "marketPrice": 0.1,
+        "marketPrice": 0.09,
         "lowPrice": 0.02,
         "midPrice": 0.15,
         "highPrice": 1.59,
@@ -764,7 +773,7 @@
     },
     "715030": {
       "Normal": {
-        "marketPrice": 0.14,
+        "marketPrice": 0.13,
         "lowPrice": 0.03,
         "midPrice": 0.15,
         "highPrice": 1.6,
@@ -773,7 +782,7 @@
     },
     "715031": {
       "Foil": {
-        "marketPrice": 0.36,
+        "marketPrice": 0.35,
         "lowPrice": 0.1,
         "midPrice": 0.25,
         "highPrice": 25.0,
@@ -793,7 +802,7 @@
       "Foil": {
         "marketPrice": 0.19,
         "lowPrice": 0.01,
-        "midPrice": 0.25,
+        "midPrice": 0.23,
         "highPrice": 10.0,
         "directLowPrice": null
       }
@@ -811,14 +820,14 @@
       "Normal": {
         "marketPrice": 0.11,
         "lowPrice": 0.05,
-        "midPrice": 0.15,
+        "midPrice": 0.14,
         "highPrice": 1.62,
         "directLowPrice": null
       }
     },
     "715036": {
       "Foil": {
-        "marketPrice": 0.3,
+        "marketPrice": 0.29,
         "lowPrice": 0.04,
         "midPrice": 0.3,
         "highPrice": 4.99,
@@ -836,7 +845,7 @@
     },
     "715038": {
       "Normal": {
-        "marketPrice": 0.12,
+        "marketPrice": 0.13,
         "lowPrice": 0.05,
         "midPrice": 0.15,
         "highPrice": 1.62,
@@ -845,9 +854,9 @@
     },
     "715039": {
       "Normal": {
-        "marketPrice": 0.11,
+        "marketPrice": 0.1,
         "lowPrice": 0.05,
-        "midPrice": 0.18,
+        "midPrice": 0.17,
         "highPrice": 1.62,
         "directLowPrice": null
       }
@@ -883,7 +892,7 @@
       "Foil": {
         "marketPrice": 0.31,
         "lowPrice": 0.1,
-        "midPrice": 0.29,
+        "midPrice": 0.28,
         "highPrice": 2.5,
         "directLowPrice": null
       }
@@ -908,9 +917,9 @@
     },
     "715046": {
       "Foil": {
-        "marketPrice": 0.6,
+        "marketPrice": 0.59,
         "lowPrice": 0.4,
-        "midPrice": 0.63,
+        "midPrice": 0.62,
         "highPrice": 1.99,
         "directLowPrice": null
       }
@@ -928,7 +937,7 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.03,
-        "midPrice": 0.15,
+        "midPrice": 0.14,
         "highPrice": 2.12,
         "directLowPrice": null
       }
@@ -944,27 +953,27 @@
     },
     "715050": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.12,
         "lowPrice": 0.05,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 1.62,
         "directLowPrice": null
       }
     },
     "715051": {
       "Foil": {
-        "marketPrice": 0.25,
-        "lowPrice": 0.1,
-        "midPrice": 0.32,
+        "marketPrice": 0.24,
+        "lowPrice": 0.18,
+        "midPrice": 0.31,
         "highPrice": 2.16,
         "directLowPrice": null
       }
     },
     "715052": {
       "Foil": {
-        "marketPrice": 1.83,
+        "marketPrice": 1.86,
         "lowPrice": 0.99,
-        "midPrice": 2.5,
+        "midPrice": 2.49,
         "highPrice": 9.0,
         "directLowPrice": null
       }
@@ -980,8 +989,8 @@
     },
     "715054": {
       "Foil": {
-        "marketPrice": 12.59,
-        "lowPrice": 12.0,
+        "marketPrice": 12.61,
+        "lowPrice": 11.0,
         "midPrice": 14.59,
         "highPrice": 25.0,
         "directLowPrice": null
@@ -989,27 +998,27 @@
     },
     "715055": {
       "Foil": {
-        "marketPrice": 10.02,
-        "lowPrice": 9.0,
-        "midPrice": 11.0,
+        "marketPrice": 9.96,
+        "lowPrice": 8.99,
+        "midPrice": 11.62,
         "highPrice": 39.99,
         "directLowPrice": null
       }
     },
     "715056": {
       "Foil": {
-        "marketPrice": 0.63,
+        "marketPrice": 0.66,
         "lowPrice": 0.28,
         "midPrice": 0.75,
-        "highPrice": 4.65,
+        "highPrice": 5.98,
         "directLowPrice": null
       }
     },
     "715057": {
       "Foil": {
-        "marketPrice": 3.99,
-        "lowPrice": 2.09,
-        "midPrice": 4.0,
+        "marketPrice": 3.91,
+        "lowPrice": 2.15,
+        "midPrice": 4.01,
         "highPrice": 20.0,
         "directLowPrice": null
       }
@@ -1025,9 +1034,9 @@
     },
     "715059": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.14,
         "lowPrice": 0.05,
-        "midPrice": 0.18,
+        "midPrice": 0.17,
         "highPrice": 1.62,
         "directLowPrice": null
       }
@@ -1036,7 +1045,7 @@
       "Normal": {
         "marketPrice": 0.15,
         "lowPrice": 0.04,
-        "midPrice": 0.16,
+        "midPrice": 0.15,
         "highPrice": 2.13,
         "directLowPrice": null
       }
@@ -1052,7 +1061,7 @@
     },
     "715062": {
       "Normal": {
-        "marketPrice": 0.16,
+        "marketPrice": 0.15,
         "lowPrice": 0.09,
         "midPrice": 0.2,
         "highPrice": 1.66,
@@ -1090,16 +1099,16 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.05,
-        "midPrice": 0.16,
+        "midPrice": 0.15,
         "highPrice": 1.62,
         "directLowPrice": null
       }
     },
     "715067": {
       "Normal": {
-        "marketPrice": 0.14,
+        "marketPrice": 0.13,
         "lowPrice": 0.07,
-        "midPrice": 0.2,
+        "midPrice": 0.18,
         "highPrice": 1.64,
         "directLowPrice": null
       }
@@ -1108,14 +1117,14 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.04,
-        "midPrice": 0.16,
+        "midPrice": 0.15,
         "highPrice": 2.12,
         "directLowPrice": null
       }
     },
     "715069": {
       "Normal": {
-        "marketPrice": 0.15,
+        "marketPrice": 0.16,
         "lowPrice": 0.06,
         "midPrice": 0.2,
         "highPrice": 1.63,
@@ -1124,7 +1133,7 @@
     },
     "715070": {
       "Normal": {
-        "marketPrice": 0.14,
+        "marketPrice": 0.16,
         "lowPrice": 0.05,
         "midPrice": 0.16,
         "highPrice": 1.62,
@@ -1162,14 +1171,14 @@
       "Normal": {
         "marketPrice": 0.24,
         "lowPrice": 0.15,
-        "midPrice": 0.24,
+        "midPrice": 0.25,
         "highPrice": 1.72,
         "directLowPrice": null
       }
     },
     "715075": {
       "Foil": {
-        "marketPrice": 0.38,
+        "marketPrice": 0.34,
         "lowPrice": 0.23,
         "midPrice": 0.48,
         "highPrice": 5.96,
@@ -1180,7 +1189,7 @@
       "Foil": {
         "marketPrice": 0.16,
         "lowPrice": 0.01,
-        "midPrice": 0.23,
+        "midPrice": 0.2,
         "highPrice": 2.13,
         "directLowPrice": null
       }
@@ -1214,7 +1223,7 @@
     },
     "715080": {
       "Foil": {
-        "marketPrice": 0.49,
+        "marketPrice": 0.5,
         "lowPrice": 0.1,
         "midPrice": 0.39,
         "highPrice": 5.98,
@@ -1223,7 +1232,7 @@
     },
     "715081": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.14,
         "lowPrice": 0.05,
         "midPrice": 0.16,
         "highPrice": 1.62,
@@ -1232,7 +1241,7 @@
     },
     "715082": {
       "Normal": {
-        "marketPrice": 0.18,
+        "marketPrice": 0.15,
         "lowPrice": 0.05,
         "midPrice": 0.25,
         "highPrice": 1.62,
@@ -1241,7 +1250,7 @@
     },
     "715083": {
       "Foil": {
-        "marketPrice": 0.25,
+        "marketPrice": 0.24,
         "lowPrice": 0.14,
         "midPrice": 0.3,
         "highPrice": 2.27,
@@ -1277,9 +1286,9 @@
     },
     "715087": {
       "Foil": {
-        "marketPrice": 3.86,
-        "lowPrice": 3.0,
-        "midPrice": 3.84,
+        "marketPrice": 3.8,
+        "lowPrice": 2.99,
+        "midPrice": 3.78,
         "highPrice": 8.0,
         "directLowPrice": null
       }
@@ -1313,8 +1322,8 @@
     },
     "715091": {
       "Foil": {
-        "marketPrice": 4.28,
-        "lowPrice": 2.68,
+        "marketPrice": 4.21,
+        "lowPrice": 2.69,
         "midPrice": 5.94,
         "highPrice": 45.99,
         "directLowPrice": null
@@ -1322,9 +1331,9 @@
     },
     "715092": {
       "Normal": {
-        "marketPrice": 0.24,
+        "marketPrice": 0.23,
         "lowPrice": 0.08,
-        "midPrice": 0.28,
+        "midPrice": 0.27,
         "highPrice": 1.65,
         "directLowPrice": null
       }
@@ -1360,7 +1369,7 @@
       "Foil": {
         "marketPrice": 0.31,
         "lowPrice": 0.19,
-        "midPrice": 0.29,
+        "midPrice": 0.3,
         "highPrice": 2.13,
         "directLowPrice": null
       }
@@ -1387,7 +1396,7 @@
       "Normal": {
         "marketPrice": 0.21,
         "lowPrice": 0.06,
-        "midPrice": 0.23,
+        "midPrice": 0.22,
         "highPrice": 1.63,
         "directLowPrice": null
       }
@@ -1412,7 +1421,7 @@
     },
     "715102": {
       "Normal": {
-        "marketPrice": 0.15,
+        "marketPrice": 0.14,
         "lowPrice": 0.05,
         "midPrice": 0.16,
         "highPrice": 2.13,
@@ -1423,16 +1432,16 @@
       "Foil": {
         "marketPrice": 0.25,
         "lowPrice": 0.11,
-        "midPrice": 0.32,
+        "midPrice": 0.3,
         "highPrice": 4.25,
         "directLowPrice": null
       }
     },
     "715104": {
       "Foil": {
-        "marketPrice": 0.64,
+        "marketPrice": 0.63,
         "lowPrice": 0.49,
-        "midPrice": 0.96,
+        "midPrice": 0.94,
         "highPrice": 5.98,
         "directLowPrice": null
       }
@@ -1457,7 +1466,7 @@
     },
     "715107": {
       "Normal": {
-        "marketPrice": 0.11,
+        "marketPrice": 0.12,
         "lowPrice": 0.02,
         "midPrice": 0.15,
         "highPrice": 1.59,
@@ -1468,14 +1477,14 @@
       "Normal": {
         "marketPrice": 0.14,
         "lowPrice": 0.06,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 2.13,
         "directLowPrice": null
       }
     },
     "715109": {
       "Foil": {
-        "marketPrice": 0.16,
+        "marketPrice": 0.15,
         "lowPrice": 0.01,
         "midPrice": 0.2,
         "highPrice": 5.98,
@@ -1486,16 +1495,16 @@
       "Normal": {
         "marketPrice": 0.25,
         "lowPrice": 0.1,
-        "midPrice": 0.25,
+        "midPrice": 0.26,
         "highPrice": 1.67,
         "directLowPrice": null
       }
     },
     "715111": {
       "Foil": {
-        "marketPrice": 7.49,
-        "lowPrice": 6.98,
-        "midPrice": 8.23,
+        "marketPrice": 7.47,
+        "lowPrice": 7.2,
+        "midPrice": 8.47,
         "highPrice": 15.39,
         "directLowPrice": null
       }
@@ -1511,7 +1520,7 @@
     },
     "715113": {
       "Foil": {
-        "marketPrice": 0.17,
+        "marketPrice": 0.16,
         "lowPrice": 0.09,
         "midPrice": 0.25,
         "highPrice": 5.49,
@@ -1522,7 +1531,7 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.05,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 1.62,
         "directLowPrice": null
       }
@@ -1567,14 +1576,14 @@
       "Normal": {
         "marketPrice": 0.15,
         "lowPrice": 0.05,
-        "midPrice": 0.18,
+        "midPrice": 0.17,
         "highPrice": 1.62,
         "directLowPrice": null
       }
     },
     "715120": {
       "Normal": {
-        "marketPrice": 0.1,
+        "marketPrice": 0.09,
         "lowPrice": 0.02,
         "midPrice": 0.15,
         "highPrice": 2.04,
@@ -1583,9 +1592,9 @@
     },
     "715121": {
       "Normal": {
-        "marketPrice": 0.2,
+        "marketPrice": 0.19,
         "lowPrice": 0.1,
-        "midPrice": 0.25,
+        "midPrice": 0.24,
         "highPrice": 1.67,
         "directLowPrice": null
       }
@@ -1610,7 +1619,7 @@
     },
     "715124": {
       "Foil": {
-        "marketPrice": 1.71,
+        "marketPrice": 1.76,
         "lowPrice": 0.95,
         "midPrice": 2.06,
         "highPrice": 8.49,
@@ -1619,18 +1628,18 @@
     },
     "715125": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.12,
         "lowPrice": 0.04,
-        "midPrice": 0.2,
+        "midPrice": 0.18,
         "highPrice": 1.61,
         "directLowPrice": null
       }
     },
     "715126": {
       "Foil": {
-        "marketPrice": 6.25,
+        "marketPrice": 6.36,
         "lowPrice": 3.99,
-        "midPrice": 7.19,
+        "midPrice": 7.22,
         "highPrice": 15.17,
         "directLowPrice": null
       }
@@ -1646,7 +1655,7 @@
     },
     "715129": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.12,
         "lowPrice": 0.03,
         "midPrice": 0.2,
         "highPrice": 1.6,
@@ -1666,7 +1675,7 @@
       "Normal": {
         "marketPrice": 0.14,
         "lowPrice": 0.01,
-        "midPrice": 0.15,
+        "midPrice": 0.16,
         "highPrice": 1.58,
         "directLowPrice": null
       }
@@ -1693,7 +1702,7 @@
       "Foil": {
         "marketPrice": 0.29,
         "lowPrice": 0.1,
-        "midPrice": 0.29,
+        "midPrice": 0.28,
         "highPrice": 5.98,
         "directLowPrice": null
       }
@@ -1711,16 +1720,16 @@
       "Normal": {
         "marketPrice": 0.15,
         "lowPrice": 0.05,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 1.62,
         "directLowPrice": null
       }
     },
     "715137": {
       "Foil": {
-        "marketPrice": 0.76,
+        "marketPrice": 0.75,
         "lowPrice": 0.69,
-        "midPrice": 0.83,
+        "midPrice": 0.82,
         "highPrice": 895.0,
         "directLowPrice": null
       }
@@ -1747,7 +1756,7 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.05,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 1.62,
         "directLowPrice": null
       }
@@ -1772,16 +1781,16 @@
     },
     "715143": {
       "Normal": {
-        "marketPrice": 0.11,
+        "marketPrice": 0.12,
         "lowPrice": 0.05,
-        "midPrice": 0.16,
+        "midPrice": 0.15,
         "highPrice": 1.62,
         "directLowPrice": null
       }
     },
     "715144": {
       "Foil": {
-        "marketPrice": 0.46,
+        "marketPrice": 0.45,
         "lowPrice": 0.36,
         "midPrice": 0.7,
         "highPrice": 5.0,
@@ -1808,25 +1817,25 @@
     },
     "727957": {
       "Normal": {
-        "marketPrice": 38.09,
+        "marketPrice": 38.48,
         "lowPrice": 35.0,
-        "midPrice": 41.99,
+        "midPrice": 41.0,
         "highPrice": 59.99,
         "directLowPrice": null
       }
     },
     "729822": {
       "Foil": {
-        "marketPrice": 78.26,
-        "lowPrice": 64.99,
-        "midPrice": 84.26,
+        "marketPrice": 76.12,
+        "lowPrice": 66.5,
+        "midPrice": 84.95,
         "highPrice": 118.59,
         "directLowPrice": null
       }
     },
     "729823": {
       "Foil": {
-        "marketPrice": 29.58,
+        "marketPrice": 28.82,
         "lowPrice": 19.99,
         "midPrice": 30.35,
         "highPrice": 50.0,
@@ -1835,16 +1844,16 @@
     },
     "729824": {
       "Foil": {
-        "marketPrice": 20.9,
-        "lowPrice": 20.38,
-        "midPrice": 23.13,
+        "marketPrice": 20.8,
+        "lowPrice": 20.28,
+        "midPrice": 22.95,
         "highPrice": 50.0,
         "directLowPrice": null
       }
     },
     "729825": {
       "Foil": {
-        "marketPrice": 73.78,
+        "marketPrice": 73.18,
         "lowPrice": 69.99,
         "midPrice": 85.99,
         "highPrice": 250.0,
@@ -1853,73 +1862,73 @@
     },
     "729826": {
       "Foil": {
-        "marketPrice": 26.91,
+        "marketPrice": 26.87,
         "lowPrice": 25.2,
-        "midPrice": 29.0,
+        "midPrice": 28.93,
         "highPrice": 100.0,
         "directLowPrice": null
       }
     },
     "729827": {
       "Foil": {
-        "marketPrice": 37.35,
+        "marketPrice": 35.72,
         "lowPrice": 27.99,
-        "midPrice": 38.17,
+        "midPrice": 37.18,
         "highPrice": 69.99,
         "directLowPrice": null
       }
     },
     "729828": {
       "Foil": {
-        "marketPrice": 23.34,
-        "lowPrice": 22.0,
-        "midPrice": 30.98,
+        "marketPrice": 23.06,
+        "lowPrice": 22.51,
+        "midPrice": 30.99,
         "highPrice": 64.99,
         "directLowPrice": null
       }
     },
     "729829": {
       "Foil": {
-        "marketPrice": 57.19,
+        "marketPrice": 57.41,
         "lowPrice": 57.19,
-        "midPrice": 63.44,
+        "midPrice": 62.99,
         "highPrice": 80.0,
         "directLowPrice": null
       }
     },
     "729830": {
       "Foil": {
-        "marketPrice": 42.05,
+        "marketPrice": 41.71,
         "lowPrice": 38.0,
-        "midPrice": 42.82,
+        "midPrice": 42.99,
         "highPrice": 124.28,
         "directLowPrice": null
       }
     },
     "729831": {
       "Foil": {
-        "marketPrice": 27.0,
-        "lowPrice": 22.0,
-        "midPrice": 30.0,
+        "marketPrice": 26.36,
+        "lowPrice": 23.72,
+        "midPrice": 30.68,
         "highPrice": 65.0,
         "directLowPrice": null
       }
     },
     "729832": {
       "Foil": {
-        "marketPrice": 72.46,
+        "marketPrice": 71.81,
         "lowPrice": 69.0,
-        "midPrice": 85.4,
+        "midPrice": 85.72,
         "highPrice": 500.0,
         "directLowPrice": null
       }
     },
     "729833": {
       "Foil": {
-        "marketPrice": 44.3,
-        "lowPrice": 42.93,
-        "midPrice": 49.05,
-        "highPrice": 100.0,
+        "marketPrice": 44.29,
+        "lowPrice": 44.29,
+        "midPrice": 49.8,
+        "highPrice": 189.99,
         "directLowPrice": null
       }
     },
@@ -1927,15 +1936,15 @@
       "Foil": {
         "marketPrice": 33.98,
         "lowPrice": 34.0,
-        "midPrice": 35.33,
+        "midPrice": 35.66,
         "highPrice": 70.89,
         "directLowPrice": null
       }
     },
     "729835": {
       "Foil": {
-        "marketPrice": 77.4,
-        "lowPrice": 65.0,
+        "marketPrice": 75.99,
+        "lowPrice": 65.74,
         "midPrice": 78.23,
         "highPrice": 125.76,
         "directLowPrice": null
@@ -1943,7 +1952,7 @@
     },
     "729836": {
       "Foil": {
-        "marketPrice": 86.88,
+        "marketPrice": 86.66,
         "lowPrice": 82.68,
         "midPrice": 99.05,
         "highPrice": 163.22,
@@ -1952,52 +1961,52 @@
     },
     "729837": {
       "Foil": {
-        "marketPrice": 40.27,
-        "lowPrice": 37.9,
-        "midPrice": 46.0,
-        "highPrice": 71.17,
+        "marketPrice": 40.1,
+        "lowPrice": 37.0,
+        "midPrice": 46.75,
+        "highPrice": 102.23,
         "directLowPrice": null
       }
     },
     "729838": {
       "Foil": {
-        "marketPrice": 91.72,
-        "lowPrice": 74.49,
+        "marketPrice": 88.7,
+        "lowPrice": 75.0,
         "midPrice": 92.76,
-        "highPrice": 184.0,
+        "highPrice": 299.99,
         "directLowPrice": null
       }
     },
     "729839": {
       "Foil": {
-        "marketPrice": 27.72,
-        "lowPrice": 24.5,
-        "midPrice": 28.74,
+        "marketPrice": 27.26,
+        "lowPrice": 25.0,
+        "midPrice": 28.98,
         "highPrice": 65.5,
         "directLowPrice": null
       }
     },
     "729840": {
       "Foil": {
-        "marketPrice": 25.98,
+        "marketPrice": 25.47,
         "lowPrice": 23.0,
-        "midPrice": 26.72,
+        "midPrice": 26.81,
         "highPrice": 74.99,
         "directLowPrice": null
       }
     },
     "729841": {
       "Foil": {
-        "marketPrice": 8.32,
-        "lowPrice": 7.73,
-        "midPrice": 11.6,
+        "marketPrice": 8.42,
+        "lowPrice": 7.79,
+        "midPrice": 11.84,
         "highPrice": 67.95,
         "directLowPrice": null
       }
     },
     "729842": {
       "Foil": {
-        "marketPrice": 7.6,
+        "marketPrice": 7.62,
         "lowPrice": 4.99,
         "midPrice": 10.99,
         "highPrice": 51.49,
@@ -2006,17 +2015,17 @@
     },
     "729843": {
       "Foil": {
-        "marketPrice": 10.49,
-        "lowPrice": 8.98,
-        "midPrice": 12.33,
+        "marketPrice": 10.4,
+        "lowPrice": 9.68,
+        "midPrice": 12.42,
         "highPrice": 300.0,
         "directLowPrice": null
       }
     },
     "729844": {
       "Foil": {
-        "marketPrice": 12.14,
-        "lowPrice": 10.0,
+        "marketPrice": 12.01,
+        "lowPrice": 10.38,
         "midPrice": 13.99,
         "highPrice": 30.0,
         "directLowPrice": null
@@ -2024,16 +2033,16 @@
     },
     "729845": {
       "Foil": {
-        "marketPrice": 5.01,
+        "marketPrice": 5.03,
         "lowPrice": 4.0,
-        "midPrice": 6.8,
+        "midPrice": 6.84,
         "highPrice": 39.99,
         "directLowPrice": null
       }
     },
     "729846": {
       "Foil": {
-        "marketPrice": 15.98,
+        "marketPrice": 15.73,
         "lowPrice": 13.08,
         "midPrice": 16.75,
         "highPrice": 27.98,
@@ -2042,16 +2051,16 @@
     },
     "729847": {
       "Foil": {
-        "marketPrice": 8.99,
+        "marketPrice": 8.89,
         "lowPrice": 7.5,
-        "midPrice": 9.9,
+        "midPrice": 10.09,
         "highPrice": 24.99,
         "directLowPrice": null
       }
     },
     "729848": {
       "Foil": {
-        "marketPrice": 14.73,
+        "marketPrice": 14.65,
         "lowPrice": 13.9,
         "midPrice": 16.24,
         "highPrice": 50.99,
@@ -2060,70 +2069,70 @@
     },
     "729849": {
       "Foil": {
-        "marketPrice": 355.82,
-        "lowPrice": 199.99,
-        "midPrice": 332.37,
+        "marketPrice": 347.7,
+        "lowPrice": 240.0,
+        "midPrice": 344.73,
         "highPrice": 1199.99,
         "directLowPrice": null
       }
     },
     "729850": {
       "Foil": {
-        "marketPrice": 363.33,
+        "marketPrice": 354.53,
         "lowPrice": 279.0,
-        "midPrice": 350.0,
+        "midPrice": 350.38,
         "highPrice": 514.98,
         "directLowPrice": null
       }
     },
     "729851": {
       "Foil": {
-        "marketPrice": 436.9,
+        "marketPrice": 426.42,
         "lowPrice": 239.99,
-        "midPrice": 289.75,
+        "midPrice": 282.38,
         "highPrice": 751.49,
         "directLowPrice": null
       }
     },
     "729852": {
       "Foil": {
-        "marketPrice": 235.41,
+        "marketPrice": 229.81,
         "lowPrice": 159.0,
-        "midPrice": 218.93,
+        "midPrice": 218.68,
         "highPrice": 899.99,
         "directLowPrice": null
       }
     },
     "729980": {
       "Foil": {
-        "marketPrice": 112.0,
-        "lowPrice": 120.0,
-        "midPrice": 147.5,
+        "marketPrice": 113.33,
+        "lowPrice": 75.0,
+        "midPrice": 120.0,
         "highPrice": 175.0,
         "directLowPrice": null
       }
     },
     "729981": {
       "Foil": {
-        "marketPrice": 87.0,
+        "marketPrice": 81.0,
         "lowPrice": 75.0,
-        "midPrice": 87.5,
+        "midPrice": 100.0,
         "highPrice": 175.0,
         "directLowPrice": null
       }
     },
     "729982": {
       "Foil": {
-        "marketPrice": 87.0,
+        "marketPrice": 81.0,
         "lowPrice": 75.0,
-        "midPrice": 87.5,
+        "midPrice": 100.0,
         "highPrice": 175.0,
         "directLowPrice": null
       }
     },
     "733738": {
       "Foil": {
-        "marketPrice": 38.35,
+        "marketPrice": 36.95,
         "lowPrice": 29.7,
         "midPrice": 39.99,
         "highPrice": 69.99,
@@ -2143,15 +2152,15 @@
       "Foil": {
         "marketPrice": 0.93,
         "lowPrice": 0.73,
-        "midPrice": 1.25,
-        "highPrice": 19.99,
+        "midPrice": 1.28,
+        "highPrice": 20.0,
         "directLowPrice": null
       }
     },
     "729984": {
       "Foil": {
-        "marketPrice": 3.08,
-        "lowPrice": 2.8,
+        "marketPrice": 3.07,
+        "lowPrice": 2.74,
         "midPrice": 3.99,
         "highPrice": 14.99,
         "directLowPrice": null
@@ -2159,7 +2168,7 @@
     },
     "729985": {
       "Foil": {
-        "marketPrice": 0.97,
+        "marketPrice": 0.96,
         "lowPrice": 0.5,
         "midPrice": 1.35,
         "highPrice": 20.0,
@@ -2170,7 +2179,7 @@
       "Foil": {
         "marketPrice": 0.46,
         "lowPrice": 0.39,
-        "midPrice": 1.21,
+        "midPrice": 1.19,
         "highPrice": 20.0,
         "directLowPrice": null
       }
@@ -2186,7 +2195,7 @@
     },
     "729988": {
       "Foil": {
-        "marketPrice": 2.68,
+        "marketPrice": 2.65,
         "lowPrice": 2.35,
         "midPrice": 3.3,
         "highPrice": 20.99,
@@ -2195,8 +2204,8 @@
     },
     "729989": {
       "Foil": {
-        "marketPrice": 3.58,
-        "lowPrice": 2.25,
+        "marketPrice": 3.45,
+        "lowPrice": 2.33,
         "midPrice": 5.49,
         "highPrice": 20.0,
         "directLowPrice": null
@@ -2204,9 +2213,9 @@
     },
     "729990": {
       "Foil": {
-        "marketPrice": 0.51,
+        "marketPrice": 0.49,
         "lowPrice": 0.44,
-        "midPrice": 0.8,
+        "midPrice": 0.87,
         "highPrice": 19.0,
         "directLowPrice": null
       }
@@ -2222,7 +2231,7 @@
     },
     "729992": {
       "Foil": {
-        "marketPrice": 3.15,
+        "marketPrice": 3.14,
         "lowPrice": 2.94,
         "midPrice": 4.25,
         "highPrice": 18.0,
@@ -2231,17 +2240,17 @@
     },
     "729993": {
       "Foil": {
-        "marketPrice": 0.33,
+        "marketPrice": 0.32,
         "lowPrice": 0.15,
-        "midPrice": 0.81,
+        "midPrice": 0.88,
         "highPrice": 20.0,
         "directLowPrice": null
       }
     },
     "719684": {
       "Foil": {
-        "marketPrice": 1.41,
-        "lowPrice": 1.17,
+        "marketPrice": 1.42,
+        "lowPrice": 0.99,
         "midPrice": 4.77,
         "highPrice": 30.0,
         "directLowPrice": null
@@ -2249,43 +2258,43 @@
     },
     "719685": {
       "Foil": {
-        "marketPrice": 2.82,
-        "lowPrice": 2.37,
-        "midPrice": 4.08,
+        "marketPrice": 2.77,
+        "lowPrice": 1.99,
+        "midPrice": 3.29,
         "highPrice": 30.0,
         "directLowPrice": null
       }
     },
     "719686": {
       "Foil": {
-        "marketPrice": 9.77,
+        "marketPrice": 9.41,
         "lowPrice": 7.0,
-        "midPrice": 9.99,
+        "midPrice": 9.63,
         "highPrice": 12.2,
         "directLowPrice": null
       }
     },
     "719687": {
       "Foil": {
-        "marketPrice": 3.41,
-        "lowPrice": 2.9,
-        "midPrice": 5.07,
+        "marketPrice": 3.3,
+        "lowPrice": 2.5,
+        "midPrice": 4.5,
         "highPrice": 23.0,
         "directLowPrice": null
       }
     },
     "719688": {
       "Foil": {
-        "marketPrice": 9.67,
+        "marketPrice": 8.95,
         "lowPrice": 5.25,
-        "midPrice": 11.68,
+        "midPrice": 11.57,
         "highPrice": 37.96,
         "directLowPrice": null
       }
     },
     "719689": {
       "Foil": {
-        "marketPrice": 4.02,
+        "marketPrice": 3.83,
         "lowPrice": 2.5,
         "midPrice": 4.97,
         "highPrice": 34.99,
@@ -2294,7 +2303,7 @@
     },
     "719690": {
       "Foil": {
-        "marketPrice": 12.92,
+        "marketPrice": 12.98,
         "lowPrice": 6.0,
         "midPrice": 14.01,
         "highPrice": 34.99,
@@ -2303,61 +2312,61 @@
     },
     "719691": {
       "Foil": {
-        "marketPrice": 1.06,
+        "marketPrice": 1.02,
         "lowPrice": 0.5,
-        "midPrice": 2.0,
+        "midPrice": 1.75,
         "highPrice": 22.0,
         "directLowPrice": null
       }
     },
     "719692": {
       "Foil": {
-        "marketPrice": 7.19,
+        "marketPrice": 7.21,
         "lowPrice": 5.0,
-        "midPrice": 8.85,
+        "midPrice": 8.7,
         "highPrice": 20.0,
         "directLowPrice": null
       }
     },
     "719693": {
       "Foil": {
-        "marketPrice": 5.81,
+        "marketPrice": 5.88,
         "lowPrice": 3.85,
-        "midPrice": 6.15,
+        "midPrice": 5.99,
         "highPrice": 18.0,
         "directLowPrice": null
       }
     },
     "719694": {
       "Foil": {
-        "marketPrice": 0.79,
+        "marketPrice": 0.73,
         "lowPrice": 0.25,
-        "midPrice": 1.15,
+        "midPrice": 1.1,
         "highPrice": 19.99,
         "directLowPrice": null
       }
     },
     "719695": {
       "Foil": {
-        "marketPrice": 9.29,
+        "marketPrice": 9.1,
         "lowPrice": 6.0,
-        "midPrice": 9.76,
+        "midPrice": 9.36,
         "highPrice": 25.0,
         "directLowPrice": null
       }
     },
     "719696": {
       "Foil": {
-        "marketPrice": 3.15,
+        "marketPrice": 3.11,
         "lowPrice": 2.0,
-        "midPrice": 3.14,
+        "midPrice": 3.0,
         "highPrice": 24.99,
         "directLowPrice": null
       }
     },
     "719697": {
       "Foil": {
-        "marketPrice": 0.69,
+        "marketPrice": 0.66,
         "lowPrice": 0.23,
         "midPrice": 1.0,
         "highPrice": 12.97,
@@ -2366,36 +2375,36 @@
     },
     "719698": {
       "Foil": {
-        "marketPrice": 1.92,
+        "marketPrice": 1.54,
         "lowPrice": 1.0,
-        "midPrice": 2.99,
+        "midPrice": 2.9,
         "highPrice": 16.77,
         "directLowPrice": null
       }
     },
     "719699": {
       "Foil": {
-        "marketPrice": 2.52,
+        "marketPrice": 2.42,
         "lowPrice": 1.0,
-        "midPrice": 2.99,
+        "midPrice": 2.84,
         "highPrice": 30.0,
         "directLowPrice": null
       }
     },
     "719700": {
       "Foil": {
-        "marketPrice": 1.28,
-        "lowPrice": 1.0,
-        "midPrice": 2.75,
+        "marketPrice": 1.23,
+        "lowPrice": 0.91,
+        "midPrice": 2.49,
         "highPrice": 30.0,
         "directLowPrice": null
       }
     },
     "719701": {
       "Foil": {
-        "marketPrice": 12.97,
-        "lowPrice": 8.15,
-        "midPrice": 12.39,
+        "marketPrice": 13.09,
+        "lowPrice": 8.12,
+        "midPrice": 12.03,
         "highPrice": 40.0,
         "directLowPrice": null
       }
@@ -2404,7 +2413,7 @@
       "Foil": {
         "marketPrice": 31.84,
         "lowPrice": 16.72,
-        "midPrice": 30.0,
+        "midPrice": 30.25,
         "highPrice": 80.0,
         "directLowPrice": null
       }
@@ -2422,7 +2431,7 @@
       "Foil": {
         "marketPrice": 56.77,
         "lowPrice": 34.97,
-        "midPrice": 52.5,
+        "midPrice": 52.8,
         "highPrice": 99.99,
         "directLowPrice": null
       }
@@ -2438,9 +2447,9 @@
     },
     "733496": {
       "Foil": {
-        "marketPrice": 42.65,
+        "marketPrice": 40.97,
         "lowPrice": 25.0,
-        "midPrice": 41.33,
+        "midPrice": 41.76,
         "highPrice": 99.99,
         "directLowPrice": null
       }
@@ -2449,7 +2458,7 @@
       "Foil": {
         "marketPrice": 36.92,
         "lowPrice": 28.47,
-        "midPrice": 34.75,
+        "midPrice": 35.28,
         "highPrice": 69.99,
         "directLowPrice": null
       }
@@ -2476,7 +2485,7 @@
       "Foil": {
         "marketPrice": 65.41,
         "lowPrice": 42.9,
-        "midPrice": 58.34,
+        "midPrice": 55.47,
         "highPrice": 79.99,
         "directLowPrice": null
       }
@@ -2485,7 +2494,7 @@
       "Foil": {
         "marketPrice": 30.34,
         "lowPrice": 26.0,
-        "midPrice": 32.0,
+        "midPrice": 30.64,
         "highPrice": 79.99,
         "directLowPrice": null
       }
@@ -2494,7 +2503,7 @@
       "Foil": {
         "marketPrice": 26.41,
         "lowPrice": 17.49,
-        "midPrice": 24.5,
+        "midPrice": 25.09,
         "highPrice": 69.99,
         "directLowPrice": null
       }
@@ -2520,8 +2529,8 @@
     "733505": {
       "Foil": {
         "marketPrice": 38.65,
-        "lowPrice": 22.01,
-        "midPrice": 30.98,
+        "lowPrice": 19.99,
+        "midPrice": 31.99,
         "highPrice": 54.0,
         "directLowPrice": null
       }
@@ -2539,7 +2548,7 @@
       "Foil": {
         "marketPrice": 32.43,
         "lowPrice": 19.01,
-        "midPrice": 30.16,
+        "midPrice": 30.0,
         "highPrice": 70.0,
         "directLowPrice": null
       }
@@ -2564,7 +2573,7 @@
     },
     "715166": {
       "Foil": {
-        "marketPrice": 13.06,
+        "marketPrice": 12.9,
         "lowPrice": 11.5,
         "midPrice": 15.62,
         "highPrice": 69.99,
@@ -2575,34 +2584,34 @@
       "Foil": {
         "marketPrice": 15.99,
         "lowPrice": 15.2,
-        "midPrice": 25.9,
+        "midPrice": 25.7,
         "highPrice": 94.99,
         "directLowPrice": null
       }
     },
     "715174": {
       "Foil": {
-        "marketPrice": 9.76,
+        "marketPrice": 9.75,
         "lowPrice": 7.99,
-        "midPrice": 10.83,
+        "midPrice": 10.82,
         "highPrice": 49.99,
         "directLowPrice": null
       }
     },
     "715179": {
       "Foil": {
-        "marketPrice": 10.82,
+        "marketPrice": 10.84,
         "lowPrice": 8.99,
-        "midPrice": 14.98,
+        "midPrice": 14.29,
         "highPrice": 59.99,
         "directLowPrice": null
       }
     },
     "715181": {
       "Foil": {
-        "marketPrice": 17.81,
+        "marketPrice": 17.73,
         "lowPrice": 16.5,
-        "midPrice": 18.61,
+        "midPrice": 18.71,
         "highPrice": 49.99,
         "directLowPrice": null
       }
@@ -2611,14 +2620,14 @@
       "Foil": {
         "marketPrice": 5.53,
         "lowPrice": 3.2,
-        "midPrice": 6.08,
+        "midPrice": 6.0,
         "highPrice": 49.99,
         "directLowPrice": null
       }
     },
     "714119": {
       "Foil": {
-        "marketPrice": 1.88,
+        "marketPrice": 1.85,
         "lowPrice": 0.99,
         "midPrice": 2.0,
         "highPrice": 8.0,
@@ -2636,9 +2645,9 @@
     },
     "714121": {
       "Normal": {
-        "marketPrice": 5.68,
+        "marketPrice": 5.64,
         "lowPrice": 3.99,
-        "midPrice": 5.48,
+        "midPrice": 5.78,
         "highPrice": 11.5,
         "directLowPrice": null
       }
@@ -2719,16 +2728,16 @@
       "Foil": {
         "marketPrice": 1.95,
         "lowPrice": 1.49,
-        "midPrice": 2.48,
+        "midPrice": 2.5,
         "highPrice": 10.0,
         "directLowPrice": null
       }
     },
     "714131": {
       "Foil": {
-        "marketPrice": 3.22,
+        "marketPrice": 3.21,
         "lowPrice": 2.0,
-        "midPrice": 3.38,
+        "midPrice": 3.49,
         "highPrice": 9.95,
         "directLowPrice": null
       }
@@ -2762,9 +2771,9 @@
     },
     "714135": {
       "Normal": {
-        "marketPrice": 8.15,
+        "marketPrice": 8.11,
         "lowPrice": 8.0,
-        "midPrice": 9.52,
+        "midPrice": 9.49,
         "highPrice": 15.5,
         "directLowPrice": null
       }
@@ -2798,9 +2807,9 @@
     },
     "714344": {
       "Normal": {
-        "marketPrice": 25.17,
-        "lowPrice": 24.99,
-        "midPrice": 34.95,
+        "marketPrice": 25.29,
+        "lowPrice": 24.97,
+        "midPrice": 33.97,
         "highPrice": 70.0,
         "directLowPrice": null
       }
@@ -2808,16 +2817,16 @@
     "714417": {
       "Normal": {
         "marketPrice": 127.5,
-        "lowPrice": 175.0,
-        "midPrice": 210.0,
+        "lowPrice": 110.0,
+        "midPrice": 200.0,
         "highPrice": 300.0,
         "directLowPrice": null
       }
     },
     "717125": {
       "Foil": {
-        "marketPrice": 7.09,
-        "lowPrice": 6.0,
+        "marketPrice": 6.85,
+        "lowPrice": 5.26,
         "midPrice": 8.11,
         "highPrice": 50.0,
         "directLowPrice": null
@@ -2827,23 +2836,23 @@
       "Foil": {
         "marketPrice": 3.59,
         "lowPrice": 2.99,
-        "midPrice": 3.76,
+        "midPrice": 3.95,
         "highPrice": 15.47,
         "directLowPrice": null
       }
     },
     "717127": {
       "Foil": {
-        "marketPrice": 2.09,
+        "marketPrice": 2.1,
         "lowPrice": 1.49,
-        "midPrice": 2.63,
+        "midPrice": 2.82,
         "highPrice": 21.0,
         "directLowPrice": null
       }
     },
     "717231": {
       "Foil": {
-        "marketPrice": 6.42,
+        "marketPrice": 6.39,
         "lowPrice": 6.42,
         "midPrice": 10.0,
         "highPrice": 39.98,
@@ -2854,14 +2863,14 @@
       "Foil": {
         "marketPrice": 3.13,
         "lowPrice": 2.95,
-        "midPrice": 4.03,
+        "midPrice": 4.0,
         "highPrice": 16.0,
         "directLowPrice": null
       }
     },
     "717233": {
       "Foil": {
-        "marketPrice": 2.62,
+        "marketPrice": 2.6,
         "lowPrice": 1.99,
         "midPrice": 2.99,
         "highPrice": 18.37,
@@ -2870,9 +2879,9 @@
     },
     "717235": {
       "Foil": {
-        "marketPrice": 8.07,
-        "lowPrice": 5.51,
-        "midPrice": 10.11,
+        "marketPrice": 8.0,
+        "lowPrice": 6.55,
+        "midPrice": 10.22,
         "highPrice": 24.97,
         "directLowPrice": null
       }
@@ -2881,7 +2890,7 @@
       "Foil": {
         "marketPrice": 7.05,
         "lowPrice": 6.0,
-        "midPrice": 7.99,
+        "midPrice": 7.98,
         "highPrice": 15.0,
         "directLowPrice": null
       }
@@ -2890,23 +2899,23 @@
       "Foil": {
         "marketPrice": 5.43,
         "lowPrice": 4.98,
-        "midPrice": 6.1,
+        "midPrice": 6.2,
         "highPrice": 23.33,
         "directLowPrice": null
       }
     },
     "717238": {
       "Foil": {
-        "marketPrice": 17.6,
-        "lowPrice": 10.01,
-        "midPrice": 19.5,
+        "marketPrice": 16.23,
+        "lowPrice": 14.63,
+        "midPrice": 19.83,
         "highPrice": 36.95,
         "directLowPrice": null
       }
     },
     "717239": {
       "Foil": {
-        "marketPrice": 13.09,
+        "marketPrice": 13.07,
         "lowPrice": 11.5,
         "midPrice": 15.0,
         "highPrice": 23.49,
@@ -2915,9 +2924,9 @@
     },
     "718647": {
       "Normal": {
-        "marketPrice": 73.88,
+        "marketPrice": 75.0,
         "lowPrice": 74.43,
-        "midPrice": 93.95,
+        "midPrice": 94.48,
         "highPrice": 150.0,
         "directLowPrice": null
       }
@@ -2933,7 +2942,7 @@
     },
     "714140": {
       "Foil": {
-        "marketPrice": 2.32,
+        "marketPrice": 2.26,
         "lowPrice": 1.0,
         "midPrice": 2.82,
         "highPrice": 11.44,
@@ -2942,9 +2951,9 @@
     },
     "714141": {
       "Normal": {
-        "marketPrice": 19.48,
-        "lowPrice": 18.48,
-        "midPrice": 21.7,
+        "marketPrice": 19.75,
+        "lowPrice": 18.0,
+        "midPrice": 18.49,
         "highPrice": 25.0,
         "directLowPrice": null
       }
@@ -2970,7 +2979,7 @@
     "714144": {
       "Normal": {
         "marketPrice": 0.56,
-        "lowPrice": 0.4,
+        "lowPrice": 0.39,
         "midPrice": 0.56,
         "highPrice": 2.0,
         "directLowPrice": null
@@ -3025,7 +3034,7 @@
       "Foil": {
         "marketPrice": 7.07,
         "lowPrice": 4.99,
-        "midPrice": 7.46,
+        "midPrice": 7.49,
         "highPrice": 49.98,
         "directLowPrice": null
       }
@@ -3033,8 +3042,8 @@
     "714151": {
       "Foil": {
         "marketPrice": 4.19,
-        "lowPrice": 3.16,
-        "midPrice": 4.2,
+        "lowPrice": 3.15,
+        "midPrice": 4.19,
         "highPrice": 13.0,
         "directLowPrice": null
       }
@@ -3052,16 +3061,16 @@
       "Normal": {
         "marketPrice": 0.54,
         "lowPrice": 0.21,
-        "midPrice": 0.52,
+        "midPrice": 0.5,
         "highPrice": 1.7,
         "directLowPrice": null
       }
     },
     "714154": {
       "Normal": {
-        "marketPrice": 3.29,
-        "lowPrice": 3.25,
-        "midPrice": 5.0,
+        "marketPrice": 3.26,
+        "lowPrice": 3.19,
+        "midPrice": 5.22,
         "highPrice": 29.99,
         "directLowPrice": null
       }
@@ -3113,8 +3122,8 @@
     },
     "714345": {
       "Normal": {
-        "marketPrice": 34.95,
-        "lowPrice": 31.98,
+        "marketPrice": 35.51,
+        "lowPrice": 33.98,
         "midPrice": 39.99,
         "highPrice": 75.0,
         "directLowPrice": null
@@ -3133,7 +3142,7 @@
       "Foil": {
         "marketPrice": 1.47,
         "lowPrice": 0.75,
-        "midPrice": 1.98,
+        "midPrice": 1.89,
         "highPrice": 34.99,
         "directLowPrice": null
       }
@@ -3142,14 +3151,14 @@
       "Foil": {
         "marketPrice": 0.25,
         "lowPrice": 0.1,
-        "midPrice": 0.3,
+        "midPrice": 0.31,
         "highPrice": 24.97,
         "directLowPrice": null
       }
     },
     "714164": {
       "Foil": {
-        "marketPrice": 10.62,
+        "marketPrice": 10.73,
         "lowPrice": 9.5,
         "midPrice": 15.99,
         "highPrice": 149.97,
@@ -3178,14 +3187,14 @@
       "Foil": {
         "marketPrice": 0.36,
         "lowPrice": 0.2,
-        "midPrice": 0.42,
+        "midPrice": 0.45,
         "highPrice": 19.98,
         "directLowPrice": null
       }
     },
     "714168": {
       "Normal": {
-        "marketPrice": 0.18,
+        "marketPrice": 0.17,
         "lowPrice": 0.1,
         "midPrice": 0.21,
         "highPrice": 1.62,
@@ -3194,10 +3203,10 @@
     },
     "714169": {
       "Normal": {
-        "marketPrice": 0.16,
+        "marketPrice": 0.17,
         "lowPrice": 0.03,
         "midPrice": 0.2,
-        "highPrice": 1.47,
+        "highPrice": 1.64,
         "directLowPrice": null
       }
     },
@@ -3230,9 +3239,9 @@
     },
     "714173": {
       "Foil": {
-        "marketPrice": 13.93,
+        "marketPrice": 13.96,
         "lowPrice": 13.0,
-        "midPrice": 16.94,
+        "midPrice": 17.49,
         "highPrice": 45.49,
         "directLowPrice": null
       }
@@ -3311,9 +3320,9 @@
     },
     "714182": {
       "Foil": {
-        "marketPrice": 1.33,
-        "lowPrice": 0.59,
-        "midPrice": 2.02,
+        "marketPrice": 1.15,
+        "lowPrice": 0.6,
+        "midPrice": 2.0,
         "highPrice": 34.99,
         "directLowPrice": null
       }
@@ -3322,7 +3331,7 @@
       "Normal": {
         "marketPrice": 0.1,
         "lowPrice": 0.01,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 1.5,
         "directLowPrice": null
       }
@@ -3347,16 +3356,16 @@
     },
     "714186": {
       "Normal": {
-        "marketPrice": 0.15,
+        "marketPrice": 0.16,
         "lowPrice": 0.03,
-        "midPrice": 0.2,
+        "midPrice": 0.19,
         "highPrice": 4.97,
         "directLowPrice": null
       }
     },
     "714187": {
       "Normal": {
-        "marketPrice": 0.17,
+        "marketPrice": 0.18,
         "lowPrice": 0.09,
         "midPrice": 0.2,
         "highPrice": 1.53,
@@ -3385,7 +3394,7 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.01,
-        "midPrice": 0.17,
+        "midPrice": 0.15,
         "highPrice": 4.97,
         "directLowPrice": null
       }
@@ -3394,7 +3403,7 @@
       "Normal": {
         "marketPrice": 0.19,
         "lowPrice": 0.06,
-        "midPrice": 0.23,
+        "midPrice": 0.22,
         "highPrice": 4.97,
         "directLowPrice": null
       }
@@ -3421,7 +3430,7 @@
       "Normal": {
         "marketPrice": 0.13,
         "lowPrice": 0.03,
-        "midPrice": 0.16,
+        "midPrice": 0.15,
         "highPrice": 4.97,
         "directLowPrice": null
       }
@@ -3439,7 +3448,7 @@
       "Normal": {
         "marketPrice": 0.13,
         "lowPrice": 0.01,
-        "midPrice": 0.16,
+        "midPrice": 0.17,
         "highPrice": 1.57,
         "directLowPrice": null
       }
@@ -3448,16 +3457,16 @@
       "Foil": {
         "marketPrice": 0.14,
         "lowPrice": 0.08,
-        "midPrice": 0.22,
+        "midPrice": 0.21,
         "highPrice": 9.98,
         "directLowPrice": null
       }
     },
     "714198": {
       "Foil": {
-        "marketPrice": 0.25,
+        "marketPrice": 0.26,
         "lowPrice": 0.2,
-        "midPrice": 0.43,
+        "midPrice": 0.42,
         "highPrice": 24.97,
         "directLowPrice": null
       }
@@ -3466,7 +3475,7 @@
       "Foil": {
         "marketPrice": 0.33,
         "lowPrice": 0.11,
-        "midPrice": 0.37,
+        "midPrice": 0.38,
         "highPrice": 29.97,
         "directLowPrice": null
       }
@@ -3491,7 +3500,7 @@
     },
     "714202": {
       "Foil": {
-        "marketPrice": 0.3,
+        "marketPrice": 0.29,
         "lowPrice": 0.2,
         "midPrice": 0.4,
         "highPrice": 19.98,
@@ -3500,18 +3509,18 @@
     },
     "714203": {
       "Foil": {
-        "marketPrice": 1.17,
-        "lowPrice": 0.74,
-        "midPrice": 2.0,
+        "marketPrice": 1.13,
+        "lowPrice": 0.75,
+        "midPrice": 1.86,
         "highPrice": 10.0,
         "directLowPrice": null
       }
     },
     "714204": {
       "Foil": {
-        "marketPrice": 0.18,
-        "lowPrice": 0.04,
-        "midPrice": 0.27,
+        "marketPrice": 0.19,
+        "lowPrice": 0.03,
+        "midPrice": 0.26,
         "highPrice": 24.97,
         "directLowPrice": null
       }
@@ -3556,25 +3565,25 @@
       "Normal": {
         "marketPrice": 0.13,
         "lowPrice": 0.03,
-        "midPrice": 0.17,
+        "midPrice": 0.2,
         "highPrice": 5.0,
         "directLowPrice": null
       }
     },
     "714210": {
       "Foil": {
-        "marketPrice": 3.01,
-        "lowPrice": 1.52,
-        "midPrice": 3.46,
+        "marketPrice": 2.94,
+        "lowPrice": 1.54,
+        "midPrice": 3.49,
         "highPrice": 30.0,
         "directLowPrice": null
       }
     },
     "714211": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.12,
         "lowPrice": 0.03,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 1.52,
         "directLowPrice": null
       }
@@ -3646,7 +3655,7 @@
       "Foil": {
         "marketPrice": 0.95,
         "lowPrice": 0.85,
-        "midPrice": 1.5,
+        "midPrice": 1.49,
         "highPrice": 34.99,
         "directLowPrice": null
       }
@@ -3671,7 +3680,7 @@
     },
     "714222": {
       "Normal": {
-        "marketPrice": 0.14,
+        "marketPrice": 0.15,
         "lowPrice": 0.05,
         "midPrice": 0.2,
         "highPrice": 1.47,
@@ -3680,7 +3689,7 @@
     },
     "714223": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.14,
         "lowPrice": 0.03,
         "midPrice": 0.17,
         "highPrice": 1.52,
@@ -3698,9 +3707,9 @@
     },
     "714225": {
       "Foil": {
-        "marketPrice": 1.92,
+        "marketPrice": 1.93,
         "lowPrice": 1.22,
-        "midPrice": 2.3,
+        "midPrice": 2.33,
         "highPrice": 34.99,
         "directLowPrice": null
       }
@@ -3761,7 +3770,7 @@
     },
     "714232": {
       "Normal": {
-        "marketPrice": 0.16,
+        "marketPrice": 0.17,
         "lowPrice": 0.03,
         "midPrice": 0.2,
         "highPrice": 2.0,
@@ -3771,7 +3780,7 @@
     "714233": {
       "Foil": {
         "marketPrice": 0.23,
-        "lowPrice": 0.08,
+        "lowPrice": 0.05,
         "midPrice": 0.3,
         "highPrice": 24.97,
         "directLowPrice": null
@@ -3779,7 +3788,7 @@
     },
     "714234": {
       "Foil": {
-        "marketPrice": 0.69,
+        "marketPrice": 0.7,
         "lowPrice": 0.29,
         "midPrice": 1.0,
         "highPrice": 24.97,
@@ -3788,7 +3797,7 @@
     },
     "714235": {
       "Foil": {
-        "marketPrice": 0.29,
+        "marketPrice": 0.28,
         "lowPrice": 0.15,
         "midPrice": 0.44,
         "highPrice": 19.97,
@@ -3799,16 +3808,16 @@
       "Foil": {
         "marketPrice": 0.32,
         "lowPrice": 0.2,
-        "midPrice": 0.45,
+        "midPrice": 0.47,
         "highPrice": 29.97,
         "directLowPrice": null
       }
     },
     "714237": {
       "Foil": {
-        "marketPrice": 0.34,
+        "marketPrice": 0.32,
         "lowPrice": 0.2,
-        "midPrice": 0.74,
+        "midPrice": 0.73,
         "highPrice": 59.9,
         "directLowPrice": null
       }
@@ -3825,7 +3834,7 @@
     "714239": {
       "Normal": {
         "marketPrice": 0.08,
-        "lowPrice": 0.01,
+        "lowPrice": 0.03,
         "midPrice": 0.15,
         "highPrice": 1.47,
         "directLowPrice": null
@@ -3835,7 +3844,7 @@
       "Normal": {
         "marketPrice": 0.1,
         "lowPrice": 0.03,
-        "midPrice": 0.19,
+        "midPrice": 0.18,
         "highPrice": 1.47,
         "directLowPrice": null
       }
@@ -3852,7 +3861,7 @@
     "714242": {
       "Normal": {
         "marketPrice": 0.16,
-        "lowPrice": 0.01,
+        "lowPrice": 0.03,
         "midPrice": 0.18,
         "highPrice": 1.59,
         "directLowPrice": null
@@ -3862,7 +3871,7 @@
       "Normal": {
         "marketPrice": 0.13,
         "lowPrice": 0.03,
-        "midPrice": 0.19,
+        "midPrice": 0.17,
         "highPrice": 5.0,
         "directLowPrice": null
       }
@@ -3871,7 +3880,7 @@
       "Normal": {
         "marketPrice": 0.13,
         "lowPrice": 0.03,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 1.5,
         "directLowPrice": null
       }
@@ -3889,7 +3898,7 @@
       "Normal": {
         "marketPrice": 0.07,
         "lowPrice": 0.03,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 1.5,
         "directLowPrice": null
       }
@@ -3898,7 +3907,7 @@
       "Foil": {
         "marketPrice": 5.63,
         "lowPrice": 3.99,
-        "midPrice": 8.25,
+        "midPrice": 7.78,
         "highPrice": 89.96,
         "directLowPrice": null
       }
@@ -3907,7 +3916,7 @@
       "Normal": {
         "marketPrice": 0.26,
         "lowPrice": 0.2,
-        "midPrice": 0.3,
+        "midPrice": 0.33,
         "highPrice": 5.0,
         "directLowPrice": null
       }
@@ -3916,7 +3925,7 @@
       "Normal": {
         "marketPrice": 0.14,
         "lowPrice": 0.01,
-        "midPrice": 0.17,
+        "midPrice": 0.19,
         "highPrice": 1.5,
         "directLowPrice": null
       }
@@ -3950,7 +3959,7 @@
     },
     "714253": {
       "Normal": {
-        "marketPrice": 0.15,
+        "marketPrice": 0.16,
         "lowPrice": 0.03,
         "midPrice": 0.2,
         "highPrice": 1.44,
@@ -3961,7 +3970,7 @@
       "Normal": {
         "marketPrice": 0.12,
         "lowPrice": 0.03,
-        "midPrice": 0.16,
+        "midPrice": 0.15,
         "highPrice": 2.0,
         "directLowPrice": null
       }
@@ -3986,7 +3995,7 @@
     },
     "714257": {
       "Normal": {
-        "marketPrice": 0.19,
+        "marketPrice": 0.18,
         "lowPrice": 0.04,
         "midPrice": 0.2,
         "highPrice": 2.0,
@@ -3997,7 +4006,7 @@
       "Normal": {
         "marketPrice": 0.11,
         "lowPrice": 0.03,
-        "midPrice": 0.19,
+        "midPrice": 0.17,
         "highPrice": 1.54,
         "directLowPrice": null
       }
@@ -4006,7 +4015,7 @@
       "Normal": {
         "marketPrice": 0.1,
         "lowPrice": 0.05,
-        "midPrice": 0.17,
+        "midPrice": 0.15,
         "highPrice": 5.0,
         "directLowPrice": null
       }
@@ -4024,7 +4033,7 @@
       "Foil": {
         "marketPrice": 0.22,
         "lowPrice": 0.01,
-        "midPrice": 0.25,
+        "midPrice": 0.26,
         "highPrice": 19.97,
         "directLowPrice": null
       }
@@ -4032,7 +4041,7 @@
     "714262": {
       "Normal": {
         "marketPrice": 0.25,
-        "lowPrice": 0.11,
+        "lowPrice": 0.12,
         "midPrice": 0.3,
         "highPrice": 5.0,
         "directLowPrice": null
@@ -4050,7 +4059,7 @@
     "714264": {
       "Normal": {
         "marketPrice": 0.23,
-        "lowPrice": 0.05,
+        "lowPrice": 0.1,
         "midPrice": 0.25,
         "highPrice": 2.0,
         "directLowPrice": null
@@ -4076,7 +4085,7 @@
     },
     "714267": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.14,
         "lowPrice": 0.03,
         "midPrice": 0.17,
         "highPrice": 1.56,
@@ -4085,7 +4094,7 @@
     },
     "714268": {
       "Foil": {
-        "marketPrice": 0.66,
+        "marketPrice": 0.65,
         "lowPrice": 0.27,
         "midPrice": 1.0,
         "highPrice": 24.97,
@@ -4112,9 +4121,9 @@
     },
     "714271": {
       "Foil": {
-        "marketPrice": 8.24,
+        "marketPrice": 7.96,
         "lowPrice": 6.48,
-        "midPrice": 11.69,
+        "midPrice": 10.0,
         "highPrice": 49.99,
         "directLowPrice": null
       }
@@ -4130,7 +4139,7 @@
     },
     "714273": {
       "Normal": {
-        "marketPrice": 0.13,
+        "marketPrice": 0.14,
         "lowPrice": 0.03,
         "midPrice": 0.16,
         "highPrice": 5.0,
@@ -4148,9 +4157,9 @@
     },
     "714275": {
       "Normal": {
-        "marketPrice": 0.12,
+        "marketPrice": 0.11,
         "lowPrice": 0.03,
-        "midPrice": 0.17,
+        "midPrice": 0.16,
         "highPrice": 5.0,
         "directLowPrice": null
       }
@@ -4176,7 +4185,7 @@
     "714278": {
       "Foil": {
         "marketPrice": 3.18,
-        "lowPrice": 2.56,
+        "lowPrice": 2.74,
         "midPrice": 7.0,
         "highPrice": 99.95,
         "directLowPrice": null
@@ -4186,14 +4195,14 @@
       "Foil": {
         "marketPrice": 0.27,
         "lowPrice": 0.1,
-        "midPrice": 0.4,
+        "midPrice": 0.42,
         "highPrice": 19.97,
         "directLowPrice": null
       }
     },
     "714280": {
       "Normal": {
-        "marketPrice": 0.16,
+        "marketPrice": 0.15,
         "lowPrice": 0.09,
         "midPrice": 0.2,
         "highPrice": 501.5,
@@ -4240,7 +4249,7 @@
       "Foil": {
         "marketPrice": 0.24,
         "lowPrice": 0.1,
-        "midPrice": 0.29,
+        "midPrice": 0.3,
         "highPrice": 19.98,
         "directLowPrice": null
       }
@@ -4267,7 +4276,7 @@
       "Foil": {
         "marketPrice": 0.77,
         "lowPrice": 0.5,
-        "midPrice": 1.18,
+        "midPrice": 1.1,
         "highPrice": 34.99,
         "directLowPrice": null
       }
@@ -4293,7 +4302,7 @@
     "714291": {
       "Normal": {
         "marketPrice": 0.14,
-        "lowPrice": 0.03,
+        "lowPrice": 0.08,
         "midPrice": 0.2,
         "highPrice": 5.0,
         "directLowPrice": null
@@ -4312,15 +4321,15 @@
       "Normal": {
         "marketPrice": 0.15,
         "lowPrice": 0.07,
-        "midPrice": 0.25,
+        "midPrice": 0.23,
         "highPrice": 1.47,
         "directLowPrice": null
       }
     },
     "714294": {
       "Normal": {
-        "marketPrice": 0.15,
-        "lowPrice": 0.03,
+        "marketPrice": 0.14,
+        "lowPrice": 0.08,
         "midPrice": 0.2,
         "highPrice": 1.47,
         "directLowPrice": null
@@ -4339,7 +4348,7 @@
       "Foil": {
         "marketPrice": 0.25,
         "lowPrice": 0.19,
-        "midPrice": 0.41,
+        "midPrice": 0.48,
         "highPrice": 19.97,
         "directLowPrice": null
       }
@@ -4348,7 +4357,7 @@
       "Foil": {
         "marketPrice": 0.28,
         "lowPrice": 0.2,
-        "midPrice": 0.43,
+        "midPrice": 0.45,
         "highPrice": 19.98,
         "directLowPrice": null
       }
@@ -4366,16 +4375,16 @@
       "Normal": {
         "marketPrice": 0.19,
         "lowPrice": 0.09,
-        "midPrice": 0.24,
+        "midPrice": 0.22,
         "highPrice": 1.25,
         "directLowPrice": null
       }
     },
     "714300": {
       "Foil": {
-        "marketPrice": 7.14,
+        "marketPrice": 7.08,
         "lowPrice": 5.5,
-        "midPrice": 9.0,
+        "midPrice": 8.4,
         "highPrice": 34.99,
         "directLowPrice": null
       }
@@ -4400,9 +4409,9 @@
     },
     "714303": {
       "Foil": {
-        "marketPrice": 157.64,
+        "marketPrice": 157.09,
         "lowPrice": 134.99,
-        "midPrice": 150.99,
+        "midPrice": 152.5,
         "highPrice": 190.0,
         "directLowPrice": null
       }
@@ -4410,7 +4419,7 @@
     "714304": {
       "Foil": {
         "marketPrice": 42.64,
-        "lowPrice": 41.0,
+        "lowPrice": 41.49,
         "midPrice": 50.69,
         "highPrice": 150.0,
         "directLowPrice": null
@@ -4427,18 +4436,18 @@
     },
     "714306": {
       "Foil": {
-        "marketPrice": 94.93,
+        "marketPrice": 94.85,
         "lowPrice": 93.5,
-        "midPrice": 95.43,
+        "midPrice": 95.22,
         "highPrice": 299.99,
         "directLowPrice": null
       }
     },
     "714307": {
       "Foil": {
-        "marketPrice": 41.43,
+        "marketPrice": 41.27,
         "lowPrice": 38.9,
-        "midPrice": 47.39,
+        "midPrice": 48.19,
         "highPrice": 109.99,
         "directLowPrice": null
       }
@@ -4454,9 +4463,9 @@
     },
     "714309": {
       "Foil": {
-        "marketPrice": 47.7,
+        "marketPrice": 47.76,
         "lowPrice": 48.0,
-        "midPrice": 61.0,
+        "midPrice": 63.04,
         "highPrice": 100.49,
         "directLowPrice": null
       }
@@ -4464,8 +4473,8 @@
     "714310": {
       "Foil": {
         "marketPrice": 97.37,
-        "lowPrice": 97.99,
-        "midPrice": 122.5,
+        "lowPrice": 97.37,
+        "midPrice": 120.0,
         "highPrice": 1000.0,
         "directLowPrice": null
       }
@@ -4474,14 +4483,14 @@
       "Foil": {
         "marketPrice": 50.72,
         "lowPrice": 49.5,
-        "midPrice": 60.0,
+        "midPrice": 59.99,
         "highPrice": 129.99,
         "directLowPrice": null
       }
     },
     "714312": {
       "Foil": {
-        "marketPrice": 34.82,
+        "marketPrice": 34.88,
         "lowPrice": 34.89,
         "midPrice": 39.4,
         "highPrice": 149.99,
@@ -4492,34 +4501,34 @@
       "Foil": {
         "marketPrice": 165.47,
         "lowPrice": 165.0,
-        "midPrice": 180.5,
+        "midPrice": 180.45,
         "highPrice": 300.0,
         "directLowPrice": null
       }
     },
     "714314": {
       "Foil": {
-        "marketPrice": 82.14,
-        "lowPrice": 85.0,
-        "midPrice": 85.07,
+        "marketPrice": 82.87,
+        "lowPrice": 85.07,
+        "midPrice": 89.99,
         "highPrice": 200.0,
         "directLowPrice": null
       }
     },
     "714315": {
       "Foil": {
-        "marketPrice": 43.34,
+        "marketPrice": 43.22,
         "lowPrice": 41.0,
-        "midPrice": 49.12,
+        "midPrice": 53.02,
         "highPrice": 200.0,
         "directLowPrice": null
       }
     },
     "714316": {
       "Foil": {
-        "marketPrice": 79.35,
+        "marketPrice": 79.24,
         "lowPrice": 59.81,
-        "midPrice": 82.33,
+        "midPrice": 82.51,
         "highPrice": 200.0,
         "directLowPrice": null
       }
@@ -4527,7 +4536,7 @@
     "714317": {
       "Foil": {
         "marketPrice": 174.31,
-        "lowPrice": 173.01,
+        "lowPrice": 172.91,
         "midPrice": 183.03,
         "highPrice": 350.0,
         "directLowPrice": null
@@ -4535,7 +4544,7 @@
     },
     "714318": {
       "Foil": {
-        "marketPrice": 67.59,
+        "marketPrice": 67.61,
         "lowPrice": 65.0,
         "midPrice": 70.52,
         "highPrice": 248.99,
@@ -4546,7 +4555,7 @@
       "Foil": {
         "marketPrice": 248.64,
         "lowPrice": 237.0,
-        "midPrice": 251.99,
+        "midPrice": 250.0,
         "highPrice": 599.99,
         "directLowPrice": null
       }
@@ -4555,7 +4564,7 @@
       "Foil": {
         "marketPrice": 36.05,
         "lowPrice": 32.2,
-        "midPrice": 44.3,
+        "midPrice": 46.99,
         "highPrice": 220.0,
         "directLowPrice": null
       }
@@ -4564,41 +4573,41 @@
       "Foil": {
         "marketPrice": 54.99,
         "lowPrice": 52.5,
-        "midPrice": 58.24,
+        "midPrice": 58.5,
         "highPrice": 200.0,
         "directLowPrice": null
       }
     },
     "714322": {
       "Foil": {
-        "marketPrice": 32.16,
+        "marketPrice": 32.13,
         "lowPrice": 30.0,
-        "midPrice": 36.98,
+        "midPrice": 35.41,
         "highPrice": 249.99,
         "directLowPrice": null
       }
     },
     "714323": {
       "Foil": {
-        "marketPrice": 9.4,
-        "lowPrice": 8.69,
-        "midPrice": 11.64,
+        "marketPrice": 9.36,
+        "lowPrice": 7.89,
+        "midPrice": 11.15,
         "highPrice": 90.0,
         "directLowPrice": null
       }
     },
     "714324": {
       "Foil": {
-        "marketPrice": 14.88,
+        "marketPrice": 14.93,
         "lowPrice": 14.31,
-        "midPrice": 21.5,
+        "midPrice": 22.47,
         "highPrice": 64.69,
         "directLowPrice": null
       }
     },
     "714325": {
       "Foil": {
-        "marketPrice": 13.66,
+        "marketPrice": 13.61,
         "lowPrice": 11.99,
         "midPrice": 16.0,
         "highPrice": 149.0,
@@ -4608,8 +4617,8 @@
     "714326": {
       "Foil": {
         "marketPrice": 6.59,
-        "lowPrice": 5.0,
-        "midPrice": 11.25,
+        "lowPrice": 6.0,
+        "midPrice": 11.5,
         "highPrice": 57.69,
         "directLowPrice": null
       }
@@ -4617,15 +4626,15 @@
     "714327": {
       "Foil": {
         "marketPrice": 23.73,
-        "lowPrice": 26.48,
-        "midPrice": 29.99,
+        "lowPrice": 26.47,
+        "midPrice": 29.6,
         "highPrice": 54.69,
         "directLowPrice": null
       }
     },
     "714328": {
       "Foil": {
-        "marketPrice": 6.48,
+        "marketPrice": 6.36,
         "lowPrice": 4.0,
         "midPrice": 10.86,
         "highPrice": 89.99,
@@ -4635,8 +4644,8 @@
     "714329": {
       "Foil": {
         "marketPrice": 19.29,
-        "lowPrice": 18.7,
-        "midPrice": 25.0,
+        "lowPrice": 17.7,
+        "midPrice": 24.7,
         "highPrice": 99.99,
         "directLowPrice": null
       }
@@ -4654,7 +4663,7 @@
       "Foil": {
         "marketPrice": 1016.99,
         "lowPrice": 699.99,
-        "midPrice": 900.0,
+        "midPrice": 925.15,
         "highPrice": 2999.99,
         "directLowPrice": null
       }
@@ -4663,7 +4672,7 @@
       "Foil": {
         "marketPrice": 813.7,
         "lowPrice": 518.0,
-        "midPrice": 622.5,
+        "midPrice": 651.54,
         "highPrice": 1300.0,
         "directLowPrice": null
       }
@@ -4679,8 +4688,8 @@
     },
     "714346": {
       "Normal": {
-        "marketPrice": 289.93,
-        "lowPrice": 279.99,
+        "marketPrice": 287.85,
+        "lowPrice": 274.99,
         "midPrice": 349.99,
         "highPrice": 500.0,
         "directLowPrice": null
@@ -4690,7 +4699,7 @@
       "Normal": {
         "marketPrice": 11.6,
         "lowPrice": 8.0,
-        "midPrice": 12.19,
+        "midPrice": 12.1,
         "highPrice": 20.0,
         "directLowPrice": null
       }
@@ -4699,7 +4708,7 @@
       "Normal": {
         "marketPrice": 1696.36,
         "lowPrice": 1620.0,
-        "midPrice": 1733.5,
+        "midPrice": 1727.0,
         "highPrice": 2577.0,
         "directLowPrice": null
       }
@@ -4733,7 +4742,7 @@
     },
     "718541": {
       "Foil": {
-        "marketPrice": 30.83,
+        "marketPrice": 30.73,
         "lowPrice": 27.0,
         "midPrice": 30.53,
         "highPrice": 85.0,
@@ -4742,8 +4751,8 @@
     },
     "718542": {
       "Foil": {
-        "marketPrice": 25.65,
-        "lowPrice": 27.96,
+        "marketPrice": 25.45,
+        "lowPrice": 24.99,
         "midPrice": 29.98,
         "highPrice": 97.46,
         "directLowPrice": null
@@ -4752,7 +4761,7 @@
     "718543": {
       "Foil": {
         "marketPrice": 49.62,
-        "lowPrice": 55.0,
+        "lowPrice": 34.99,
         "midPrice": 59.97,
         "highPrice": 80.0,
         "directLowPrice": null
@@ -4815,36 +4824,36 @@
     "739591": {
       "Foil": {
         "marketPrice": null,
-        "lowPrice": 799.0,
-        "midPrice": 799.5,
-        "highPrice": 799.99,
+        "lowPrice": 779.99,
+        "midPrice": 789.5,
+        "highPrice": 799.0,
         "directLowPrice": null
       }
     },
     "739601": {
       "Foil": {
         "marketPrice": null,
-        "lowPrice": 899.0,
-        "midPrice": 899.5,
-        "highPrice": 899.99,
+        "lowPrice": 879.99,
+        "midPrice": 889.5,
+        "highPrice": 899.0,
         "directLowPrice": null
       }
     },
     "739602": {
       "Foil": {
         "marketPrice": null,
-        "lowPrice": 899.0,
-        "midPrice": 899.5,
-        "highPrice": 899.99,
+        "lowPrice": 879.99,
+        "midPrice": 889.5,
+        "highPrice": 899.0,
         "directLowPrice": null
       }
     },
     "739603": {
       "Foil": {
         "marketPrice": null,
-        "lowPrice": 845.0,
-        "midPrice": 847.5,
-        "highPrice": 849.99,
+        "lowPrice": 799.99,
+        "midPrice": 822.5,
+        "highPrice": 845.0,
         "directLowPrice": null
       }
     },
@@ -4852,7 +4861,7 @@
       "Foil": {
         "marketPrice": null,
         "lowPrice": 200.0,
-        "midPrice": 299.5,
+        "midPrice": 289.5,
         "highPrice": 320.0,
         "directLowPrice": null
       }
@@ -4861,17 +4870,17 @@
       "Foil": {
         "marketPrice": null,
         "lowPrice": 400.0,
-        "midPrice": 747.5,
-        "highPrice": 800.99,
+        "midPrice": 689.99,
+        "highPrice": 745.0,
         "directLowPrice": null
       }
     },
     "739612": {
       "Foil": {
         "marketPrice": null,
-        "lowPrice": 120.0,
-        "midPrice": 147.5,
-        "highPrice": 150.99,
+        "lowPrice": 119.99,
+        "midPrice": 145.0,
+        "highPrice": 150.0,
         "directLowPrice": null
       }
     },
